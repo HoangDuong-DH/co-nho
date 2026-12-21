@@ -1,5 +1,6 @@
 import {gameRecord,replayGame,progressFor} from './archive.mjs'
 import {summarize} from './recap.mjs'
+import {validSystem,studyMetrics,savedSystems} from './repertoire.mjs'
 
 const code=x=>typeof x==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(x)
 const time=x=>Number.isSafeInteger(x)&&x>0&&x<=8640000000000000
@@ -23,7 +24,7 @@ function cleanReport(input,moves){
  return {values,solved,streaks,reviews,key:'start '+moves.join(' ')}
 }
 // Rebuild names, scores and outcomes from checked fields. Never import rendered HTML.
-export function parseBackup(data,opening,lessonCount){
+export function parseBackup(data,opening,lessonCount,systems){
  valid(data?.format==='co-nho-1'&&Array.isArray(data.games)&&Array.isArray(data.done))
  const done=data.done.filter(i=>Number.isInteger(i)&&i>=0&&i<lessonCount)
  const seen=new Set()
@@ -37,10 +38,14 @@ export function parseBackup(data,opening,lessonCount){
   const op=opening(moves)
   const record=gameRecord(g,moves,{id:r.id,own,level:r.level,player:r.player,endedAt:r.endedAt,opening:op?op.code+' · '+op.name:''})
   record.updatedAt=time(r.updatedAt)?Math.min(Date.now(),r.updatedAt):r.endedAt
+  const spec=validSystem(r.system)
+  if(systems&&spec&&own.every((v,i)=>v===(moves[i].color===r.player)))record.system=systems.record(spec,moves)
   if(!report)return {record}
   const clean=cleanReport(report,record.moves)
-  record.progress=progressFor(summarize(moves,clean.values),new Set(clean.solved),record.player,own,clean.reviews)
+  const scores=summarize(moves,clean.values)
+  record.progress=progressFor(scores,new Set(clean.solved),record.player,own,clean.reviews)
+  if(record.system)record.progress.study=studyMetrics(scores,record.player)
   return {record,report:clean}
  })
- return {games,done}
+ return {games,done,systems:savedSystems(data.systems)}
 }

@@ -12,9 +12,19 @@ Chơi với Stockfish, xem giải thích tiếng Việt, học khai cuộc và t
 
 **Chơi** bằng cách chạm quân rồi chạm ô đích, hoặc kéo thả. Chạm mũi tên cạnh HLV để thu gọn. Trong **Luyện tập**, chọn khai cuộc, bài chiến thuật hoặc luyện lại lỗi. **Phân tích → Tính trước** cho phép kéo quân hay chạm hai ô, thử nhiều nước và bật Tự đáp. **Phân tích → Vẽ trên bàn** cho phép kéo để vẽ và chạm để khoanh ô. Vào **Bản đồ kiểm soát** để chạm ô cần quan sát. **Lịch sử** lưu các ván đã chơi trên thiết bị.
 
+## Luyện theo hệ trong cả ván
+
+Mở **Luyện tập → Luyện theo hệ · Cả ván** trên điện thoại hoặc **Học cờ → Luyện theo hệ · Cả ván** trên Windows. Mặc định bạn cầm Đen tập Caro–Kann. Máy đi 1.e4, bạn tự đi 1…c6. Chọn **Linh hoạt theo lịch sử** để gặp nhiều cách đáp. Bạn cũng có thể chọn một nhánh cụ thể như Tiến tốt, Đổi tốt, Panov hoặc Hai mã.
+
+- Chạm tên hệ để tìm một khai cuộc khác bằng tên, mã ECO hoặc chuỗi nước. Trong **Ghi chuỗi nước riêng**, nhập cả hai bên từ đầu ván, ví dụ `1. e4 c6 2. d4 d5 3. e5 Bf5`, hoặc lấy từ ván đang chơi. Giới hạn 40 lượt đi, mỗi bên đi một lần tính là một lượt. **Lưu hệ** ghi nhớ màu quân và biến thể trên thiết bị.
+- Bạn luôn tự đi quân của mình. Máy cố gắng dẫn vào nhánh đã chọn. Nếu thứ tự đi khác nhưng trở về cùng vị trí, hai bên có thể tiếp tục trong sách. Hết nước theo sách, Stockfish chơi đến hết ván ở cấp đã chọn. Nước khác sách vẫn được giữ và chấm theo thế cờ. Đổi màu giữa ván sẽ ngừng theo dõi hệ cho ván đó.
+- Ở **Tự đánh**, mở **Kế hoạch** khi cần xem ý đồ hoặc lời nhắc về thế từng vấp. **Có HLV** mở sẵn phần này. Gợi ý ghi **Theo hệ** là nước dẫn vào chuỗi bạn chọn, có thể khác nước mạnh nhất của Stockfish. Phần chấm lỗi luôn so với đánh giá tự do của máy.
+- **Hệ & tiến độ** thống kê các ván đã lưu của chế độ này theo màu và vị trí thực sự đạt tới. Kết quả thắng, hòa, thua chỉ tính ván đã kết thúc. Độ chính xác, lỗi theo giai đoạn và lỗi lặp dựa trên các ván đã chấm, kể cả ván dở. Giai đoạn được ước tính từ số lượt và lượng quân còn lại. Mở **Xem tiến bộ → Luyện lỗi** để ôn riêng các ván này theo lịch ôn hiện có.
+- Khi có nhiều nước đáp trong sách, máy cân nhắc số nhánh tiếp theo, các lần bạn đã gặp nước đó và lỗi trong vài lượt sau đó ở tối đa 24 ván gần nhất có cùng thế. Hệ thống thay đổi tần suất bằng lịch sử trên thiết bị. Các kế hoạch là gợi ý theo cấu trúc quân và tình huống, không bảo đảm một cách chơi luôn đúng.
+
 ## Chuyển dữ liệu riêng
 
-Vào **☰ → Tùy chỉnh → Chuyển dữ liệu → Xuất tệp**. Chuyển tệp JSON sang máy kia rồi chọn **Nhập tệp**. Thao tác này chuyển các ván đã lưu, phân tích, tiến độ luyện lỗi và bài đã giải. Khi trùng ván, ứng dụng ưu tiên bản phân tích cập nhật gần hơn. Ván đang chơi vẫn giữ nguyên. Hãy sao lưu trước khi xóa dữ liệu trình duyệt. Không tải tệp này lên kho công khai.
+Vào **☰ → Tùy chỉnh → Chuyển dữ liệu → Xuất tệp**. Chuyển tệp JSON sang máy kia rồi chọn **Nhập tệp**. Thao tác này chuyển các ván đã lưu, phân tích, hệ khai cuộc đã lưu, tiến độ luyện lỗi và bài đã giải. Khi trùng ván, ứng dụng ưu tiên bản phân tích cập nhật gần hơn. Ván đang chơi vẫn giữ nguyên. Hãy sao lưu trước khi xóa dữ liệu trình duyệt. Không tải tệp này lên kho công khai.
 
 ## Mở ứng dụng Windows
 

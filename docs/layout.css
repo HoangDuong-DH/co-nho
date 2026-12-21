@@ -161,3 +161,39 @@
  .web .planTitle small{margin:0}
  .web #tabs,.web #foot{flex:none}
 }
+.pathSetup{display:grid;gap:12px;overflow-wrap:anywhere}
+.pathSetup>*{min-width:0}
+.pathSelect,.pathLive{border:1px solid #335549;background:#1a332e;border-radius:11px;padding:11px 13px}
+.pathSelect{width:100%;height:auto;text-align:left;white-space:normal;display:flex;justify-content:space-between}
+.pathSelect strong,.pathSetup small,.pathLive small{display:block;line-height:1.48}
+.pathSelect strong{margin-top:3px;font-size:15px;color:var(--mint)}
+.pathSelect svg{flex:none;color:var(--mint)}
+.pathSetup p,.pathLive p{font-size:13px;line-height:1.55;margin:0}
+.pathSetup label>span,.pathSetup small,.pathLive small{font-size:12px;color:#b6c8ce}
+.pathGrid{display:grid;gap:12px;grid-template-columns:1.15fr 1fr}
+.pathGrid>*{min-width:0}
+.pathGrid .row,.pathField select{margin-top:5px}
+.pathField select,.pathSetup input{display:block;max-width:100%;width:100%;min-width:0;font:13px Be,sans-serif;color:var(--ink);border:1px solid #43545f;background:#12191f;border-radius:8px;outline-color:var(--mint);padding:0 9px;height:40px;user-select:text;text-overflow:ellipsis}
+.pathSetup button:not(.bookHit){min-height:40px}
+.pathSetup .row button{padding:0 4px;font-size:12px;gap:5px;white-space:normal}
+.pathActions button.primary{flex:1.6}
+.pathMoves{font-size:13px;line-height:1.6;font-weight:500;color:var(--mint);user-select:text}
+.pathGroup{display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 0;border-top:1px solid var(--line)}
+.pathGroup span{flex:1}
+.pathStats p,.pathStats small,.pathEdit small{margin:6px 0}
+.pathStats summary,.pathEdit summary{padding:7px 0;border:0;color:var(--mint)}
+.pathLive{margin:0 0 11px;position:relative;padding:9px 12px}
+.pathTitle,.pathLine{display:flex;align-items:center;gap:7px}
+.pathTitle{font-size:13px;color:var(--mint);line-height:1.5}
+.pathTitle svg{flex:none}
+.pathLine{justify-content:space-between}
+.pathLine button{height:25px;font-size:12px;padding:0 3px;color:var(--mint)}
+.pathLive summary{border:0;padding:4px 0;font-size:12.5px}
+.pathLive p,.pathLive details[open] small{margin:4px 0 6px}
+.pathLive .wide{margin-bottom:2px}
+.pathEnd{margin-top:10px}
+@media(max-width:375px){
+ .pathGrid{grid-template-columns:1fr;gap:6px}
+ .pathGrid>div{display:flex;gap:8px;align-items:center}
+ .pathGrid .row{flex:1}
+}

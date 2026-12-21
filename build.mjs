@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {indexBook} from './src/repertoire.mjs'
 import {build} from 'esbuild'
 import sharp from 'sharp'
 import toIco from 'png-to-ico'
@@ -49,7 +50,7 @@ for(const f of 'abcde'){
  }
 }
 console.log(Object.keys(lines).length,'opening lines')
-await build({entryPoints:['src/app.js'],bundle:true,outfile:dir+'app.js',target:['chrome110','safari16.4'],minify:true,define:{BOOK:JSON.stringify(lines),WEB:String(web)}})
+await build({entryPoints:['src/app.js'],bundle:true,outfile:dir+'app.js',target:['chrome110','safari16.4'],minify:true,define:{BOOK:JSON.stringify(lines),POSITIONS:JSON.stringify(indexBook(lines)),WEB:String(web)}})
 if(web){
  cp('src/manifest.webmanifest',dir+'manifest.webmanifest')
  fs.writeFileSync(dir+'.nojekyll','')

@@ -1,4 +1,6 @@
 import {initWeb,offlineLabel,installation,install} from './web.mjs'
+import {createSystem,validSystem,studyMetrics} from './repertoire.mjs'
+import {systemCoach} from './systemCoach.mjs'
 import {Calculation} from './calculation.mjs'
 import {parseBackup} from './transfer.mjs'
 import {mergeGames} from './archive.mjs'
@@ -38,13 +40,15 @@ let game=new Chess(),player=pref.player||'w',level=pref.level||2,flip=player==='
 try{for(const x of pref.moves||[]){if(!play(game,x))break}}catch{game=new Chess()}
 let tab='coach',mini=false,pin=true,hotkey='F8',hidden=false,paused=false,zoom=1,selected='',hint=null,report=null,trial=null,study=null,exercise=null,review=null,busy='',err='',token=0,toastTimer,settingsBack='',draft={},drag,ghost,challenge=''
 let legal=[], history=game.history({verbose:true})
+const systems=createSystem(BOOK,POSITIONS)
+let system=validSystem(pref.system),pastSystemGames=[]
 let own=history.map((m,i)=>pref.own?.[i]??(m.color===player))
 function save(){
  if(archived)return
  history=game.history({verbose:true})
  own=history.map((m,i)=>own[i]??(m.color===player))
  if(game.isGameOver())archiveLive()
- try{localStorage.setItem('desk3',JSON.stringify({gameId,own,archivedAt:currentRecord?.endedAt,moves:history.map(uci),player,level,preview,coords,theme,grading,coachMode:auto?'guided':'solo',done}))}catch{toast('Không thể lưu ván trên máy này.')}
+ try{localStorage.setItem('desk3',JSON.stringify({gameId,system,own,archivedAt:currentRecord?.endedAt,moves:history.map(uci),player,level,preview,coords,theme,grading,coachMode:auto?'guided':'solo',done}))}catch{toast('Không thể lưu ván trên máy này.')}
 }
 function toast(t){clearTimeout(toastTimer);$('#toast').textContent=t;$('#toast').hidden=false;toastTimer=setTimeout(()=>$('#toast').hidden=true,2600)}
 function abort(){plan?.cancelReply();boardTools.cancel();clearTimeout(practiceTimer);token++;engine.cancel();busy='';err=''}
@@ -101,13 +105,26 @@ async function respond(){
  busy='Máy đang nghĩ';render()
  try{
   const pool=game.moves({verbose:true})
-  const random=Math.random()<[0,.8,.46,.2,.06,0,0,0,0][level]&&!game.isCheck()
-  const ai=await engine.search(game,level)
+  const random=!system&&Math.random()<[0,.8,.46,.2,.06,0,0,0,0][level]&&!game.isCheck()
+  const reply=system?systems.reply(system,history,pastSystemGames):null
+  const ai=reply?await new Promise(resolve=>setTimeout(()=>resolve({move:reply}),340)):await engine.search(game,level)
   if(token!==id)return
   const x=random?uci(pool[Math.floor(Math.random()*pool.length)]):ai.move
-  play(game,x);busy='';save();if(isOver())tab='coach';render()
+  if(!play(game,x))throw Error('Không thể áp dụng nước đáp.')
+  busy='';save();if(isOver())tab='coach';render()
   if(auto&&!mini&&!game.isGameOver())analyze(history.length)
  }catch(e){failure(e,id)}
+}
+// While following an explicitly chosen line, show what happens after its
+// next move. Stockfish still grades the move against unrestricted play.
+async function suggestedLine(g){
+ const expected=system&&!archived?systems.inspect(system,history).expected:null
+ if(!expected)return engine.search(g)
+ const after=prefix(history.length)
+ const m=play(after,uci(expected))
+ if(!m)return engine.search(g)
+ const reply=after.isGameOver()?null:(await engine.search(after)).top
+ return {top:{fromSystem:true,line:[uci(m),...(reply?.line||[])],mate:reply?.mate?-reply.mate:null}}
 }
 async function analyze(n,isTrial=false){
  abort()
@@ -120,7 +137,7 @@ async function analyze(n,isTrial=false){
   const best=live?null:await engine.search(before)
   if(id!==token)return
   report.best=best?.top;report.alt=best?.second
-  const reply=after.isGameOver()?null:await engine.search(after)
+  const reply=after.isGameOver()?null:await (live?suggestedLine(after):engine.search(after))
   if(id!==token)return
   report.reply=reply?.top;busy='';render()
  }catch(e){failure(e,id)}
@@ -140,7 +157,7 @@ async function suggest(){
  const id=token
  busy='Đang tìm gợi ý';render()
  try{
-  const r=await engine.search(game)
+  const r=await suggestedLine(game)
   if(id!==token)return
   const m=play(new Chess(game.fen()),r.top.line[0])
   hint={m,top:r.top,alt:r.second}
@@ -436,6 +453,7 @@ function render(){
  const el=$('#content')
  el.innerHTML=study?variation():exercise?lessonPanel():tab==='learn'?library():tab==='history'?timeline():coach()
  if(tab==='coach'&&!study&&!exercise&&review===null&&!trial&&!isOver()){
+  if(system&&!archived&&!paused&&!hint?.m)el.insertAdjacentHTML('afterbegin',pathCoach.panel({game,history,system,player,auto,hint,past:pastSystemGames}))
   el.insertAdjacentHTML('afterbegin','<div class="row modeBar">'+btn('solo','Tự đánh',User,'Tự đánh',auto?'':'picked')+btn('guided','Có HLV',GraduationCap,'Có HLV',auto?'picked':'')+'</div>')
  }
  el.scrollTop=0
@@ -464,6 +482,22 @@ function watch(){
 }
 const cleanSearch=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').replace(/\b\d+\.(?:\.\.)?/g,'').replace(/[^a-z0-9]+/g,' ').trim()
 const catalogue=Object.entries(BOOK).map(([key,[code,name]])=>({key,code,name,query:cleanSearch(code+' '+name+' '+key)}))
+async function systemGames(){
+ await writes
+ return listGames()
+}
+const pathCoach=systemCoach({book:BOOK,systems,catalogue,cleanSearch,btn,icon,disc,esc,modal,toast,load:systemGames,
+ mix:startMix,live:()=>({history,system,color:player,level,hasGame:!!history.length&&!isOver()}),
+ start:(spec,color,difficulty,past)=>{
+  dlg.close();stopView()
+  archiveLive()
+  if(currentRecord?.system&&!past.some(r=>r.id===currentRecord.id))past.unshift(...systems.previous(spec,color,[currentRecord]))
+  startFresh()
+  system=spec;pastSystemGames=past
+  player=color;flip=color==='b';level=difficulty;paused=collapsed=false
+  save();render();resume()
+ }
+})
 let findText='',page=0,activeBook=null
 let practicePicker=false
 function catalog(training=false){
@@ -751,11 +785,21 @@ function archiveLive(endedAt){
  if(archived||currentRecord||!history.length)return
  const op=opening(history)
  currentRecord=gameRecord(game,history,{player,level,own,id:gameId,endedAt,opening:op?op.code+' · '+op.name:''})
- if(!endedAt)persistRecord(currentRecord)
+ if(system)currentRecord.system=systems.record(system,history)
+ if(!endedAt){
+  persistRecord(currentRecord)
+  // Save a completed set of live evaluations even if the learner is
+  // switching branches before the game is over.
+  if(system&&!game.isGameOver()&&own.some(Boolean)){
+   updateKeys()
+   const values=keys.map(k=>readings.get(k))
+   if(values.every(Boolean))storeResults({record:currentRecord,values,scores:summarize(history,values),solved:new Set()})
+  }
+ }
 }
 function startFresh(){
  archiveLive()
- clearRecap();currentRecord=null;gameId=newId();game=new Chess();own=[]
+ clearRecap();currentRecord=null;gameId=newId();game=new Chess();own=[];system=null;pastSystemGames=[]
 }
 async function showGames(){
  modal('Lịch sử ván',`<section id="archive">${mixButton()}
@@ -865,6 +909,8 @@ function storeResults({record,values,solved,scores,streaks,reviews}){
  }
  if(drill?.mix&&record.id===(archived?.record||currentRecord)?.id)recap=null
  const progress=progressFor(scores,solved,record.player,record.own,snapshot.reviews)
+ if(record.system)progress.study=studyMetrics(scores,record.player)
+ record.progress=progress
  persistRecord({...record,progress},snapshot)
 }
 function saveRecap(){
@@ -911,6 +957,7 @@ function updateRecap(){
  panel.innerHTML=`<div class="eyebrow recapTitle">Độ chính xác ước tính <span>${history.length} lượt</span></div>
  <div class="scores">${cards}</div>
  <div class="stats">${stats}</div>
+ ${pathCoach.summary(archived?.record||currentRecord,recap.scores,archived)}
  ${data.errors.length?btn('fix-'+(pending||data.errors[0]).i,'Luyện lại các lỗi',Target,pending?'Luyện lại bên '+side(c)+' · '+data.errors.filter(row=>!recap.solved.has(row.i)).length+' nước':'Ôn lại các nước đã sửa','primary wide'):'<p class="good">Không có nước nào bị chấm lỗi cho '+side(c)+'.</p>'}
  ${errors}
  ${fold('Diễn biến ưu thế',recapGraph(values)+'<small>Trên đường giữa là Trắng có lợi. Dưới đường giữa là Đen có lợi. Thời gian chạy từ trái sang phải.</small>')}
@@ -920,9 +967,9 @@ function updateRecap(){
 function mixButton(){
  return btn('mix','Luyện lỗi ngẫu nhiên từ tất cả các ván',Shuffle,'Luyện lỗi ngẫu nhiên','mixLink wide')
 }
-function startMix(){
+function startMix(filter=null){
  enterPractice()
- const mix={games:null,cursor:0,items:[],failed:0,scope:'today',scanText:'Đang đọc lịch sử…'}
+ const mix={filter,games:null,cursor:0,items:[],failed:0,scope:'today',scanText:'Đang đọc lịch sử…'}
  drill={repair:true,mix,stage:'setup',color:player,flipped:player==='b',g:new Chess(),path:[],index:0,mine:false}
  practiceTurn()
 }
@@ -942,7 +989,7 @@ async function prepareMix(){
    if(!active())return
    const records=await listGames()
    if(!active())return
-   m.games=records.sort((a,b)=>Number(!!b.progress)-Number(!!a.progress)||b.endedAt-a.endedAt)
+   m.games=records.filter(r=>!m.filter||m.filter.has(r.id)).sort((a,b)=>Number(!!b.progress)-Number(!!a.progress)||b.endedAt-a.endedAt)
   }catch{
    if(active()){m.readFailed=true;m.complete=true;render()}
    return
@@ -1011,7 +1058,7 @@ function mixedAction(a){
  if(a==='back'){leavePractice();return}
  if(a==='pause'){paused=!paused;abort();selected='';practiceTurn();return}
  if(paused)return
- if(a==='mixretry'){leavePractice();startMix();return}
+ if(a==='mixretry'){leavePractice();startMix(m.filter);return}
  if(a==='mixfilter'||a==='mixtoday'||a==='mixdue'){
   m.scope=a==='mixfilter'?'pending':a==='mixdue'?'due':'today'
   renderMixStage();return
@@ -1030,7 +1077,7 @@ function mixedAction(a){
 function renderMixStage(){
  const d=drill,m=d.mix,r=m.round,now=Date.now(),next=nextReview(m.items,now)
  const back=btn('back','Thoát luyện tập',ArrowLeft,'Trở về')
- const heading=d.stage==='setup'?'Luyện lỗi ngẫu nhiên':'Kết quả lượt tập'
+ const heading=d.stage==='setup'?(m.filter?'Luyện lỗi của hệ':'Luyện lỗi ngẫu nhiên'):'Kết quả lượt tập'
  $('#tabs').innerHTML=`<div class="trainHead">${icon(Shuffle)} ${heading}</div>`
  const upcoming=next?'<p class="nextReview">Lần ôn kế tiếp · '+reviewDate(next)+'</p>':''
  let body='',foot=''
@@ -1251,7 +1298,7 @@ function renderRepair(){
 const judge=new Engine(), readings=new Map()
 let grading=pref.grading!==false,run=null,broken=false,keys=[],keyHistory
 function canGrade(){
- return !plan&&(grading&&!auto||isOver())&&!hidden&&!paused&&!drill&&!exercise&&!trial&&!study&&review===null&&history.length>0
+ return !plan&&(grading&&(!auto||system)||isOver())&&!hidden&&!paused&&!drill&&!exercise&&!trial&&!study&&review===null&&history.length>0
 }
 function updateKeys(){
  if(history===keyHistory)return
@@ -1301,6 +1348,7 @@ function refreshGrades(){
  if(isOver())updateRecap()
  const panel=$('#feedback')
  if(panel)panel.innerHTML=gradePanel()
+ if(system&&!archived)pathCoach.feedback(history,player,i=>readings.get(keys[i]))
  for(const slot of document.querySelectorAll('[data-mark]'))slot.innerHTML=badge(gradeAt(+slot.dataset.mark))
 }
 function syncGrades(){
@@ -1349,7 +1397,7 @@ function liveCoach(){
  if(!last||opponent())return loading()
  const row=report?.reply
  const m=sequence(last.after,row?.line)[0]
- const response=m?moveBlock(m,'Bạn nên thử · '+side(player),'advice',
+ const response=m?moveBlock(m,(row.fromSystem?'Theo hệ · ':'Bạn nên thử · ')+side(player),'advice',
  '<div class="cardActions">'+btn('hint','Chỉ nước trên bàn',Lightbulb,'Chỉ trên bàn')+lineButton('reply',last.before,[uci(last),...row.line],'Xem tiếp')+'</div>'):
  (busy?loading():btn('hint','Tìm nước gợi ý',Lightbulb,'Gợi ý cho tôi','primary wide'))
  return moveBlock(last,'Máy vừa đi · '+side(last.color))+
@@ -1376,7 +1424,7 @@ function coach(){
   const reply={line:top.line.slice(1),mate:top.mate<0?-top.mate:null}
   const second=sequence(m.before,alt?.line)[0]
   return '<div class="context">Gợi ý cho '+side(player)+btn('clear','Đóng gợi ý',X,'Đóng','quiet')+'</div>'+
-   (m.san.endsWith('#')?'':watch())+moveBlock(m,'Bạn nên thử','advice')+branch(m,reply,'hint')+
+   (m.san.endsWith('#')?'':watch())+moveBlock(m,top.fromSystem?'Theo hệ đã chọn':'Bạn nên thử','advice')+branch(m,reply,'hint')+
    (second?fold('Cách khác · '+label(second),'<p>'+explain(second)+'</p>'+lineButton('alt',m.before,alt.line,'Xem cách khác')):'')
  }
  if(!trial&&review===null&&busy==='Đang tìm gợi ý')return loading()
@@ -1399,6 +1447,7 @@ function coach(){
    (reply?fold('Điểm trước và sau nước đi','<div class="numbers">Góc nhìn của '+side(m.color)+' <b>'+score(best)+' → '+score(reply,true)+'</b></div><small>Điểm dương có lợi cho '+side(m.color)+'. Một điểm xấp xỉ giá trị một tốt. Điểm chỉ là ước tính.</small>'):'')+
    openingBox()
  }
+ if(system&&!archived&&review===null&&!history.length)return '<p>Bạn cầm '+side(player)+'. Bấm Gợi ý để xem nước vào hệ.</p>'
  if(review===0)return title(History,'Vị trí ban đầu')+'<p>Nhấn mũi tên phải để xem nước đầu tiên.</p>'
  return `<section class="intro"><div class="motif"><span></span>${icon(ChessKnight,54)}</div><small>HUẤN LUYỆN VIÊN</small><h2>Tranh trung tâm</h2><p>Đưa tốt đến <b>e4</b> hoặc <b>d4</b> để giữ trung tâm và mở đường cho tượng.</p></section>
  ${title(Focus,'Cách đi quân')}<p>Chọn quân rồi bấm ô có dấu chấm, hoặc kéo quân đến ô bạn muốn.</p>
@@ -1434,7 +1483,7 @@ function variation(){
  '<div class="stepList">'+line.map((x,j)=>(j===study.bookEnd?'<small class="divider">Stockfish · Cách đối phó</small>':'')+btn('step-'+j,label(x),null,'<small>'+(j+1)+'</small>'+disc(x.color)+side(x.color)+'<strong>'+label(x)+'</strong>',j===i?'picked':'')).join('')+'</div>'
 }
 function library(){
- return mixButton()+btn('trainpicker','Luyện khai cuộc',GraduationCap,'Luyện khai cuộc','primary wide')+btn('catalog','Thư viện khai cuộc',BookMarked,'Thư viện khai cuộc · '+catalogue.length.toLocaleString('vi-VN'),'wide')+`<div class="eyebrow">Bài thực hành <span>${done.length} / ${lessons.length}</span></div><progress max="${lessons.length}" value="${done.length}"></progress>`+
+ return btn('pathopen','Luyện theo hệ',Route,'Luyện theo hệ · Cả ván','primary wide')+mixButton()+btn('trainpicker','Luyện khai cuộc',GraduationCap,'Luyện khai cuộc','wide')+btn('catalog','Thư viện khai cuộc',BookMarked,'Thư viện khai cuộc · '+catalogue.length.toLocaleString('vi-VN'),'wide')+`<div class="eyebrow">Bài thực hành <span>${done.length} / ${lessons.length}</span></div><progress max="${lessons.length}" value="${done.length}"></progress>`+
  lessons.map(([name],i)=>`<button data-a="lesson-${i}" class="lesson"><span class="${done.includes(i)?'good':''}">${done.includes(i)?icon(Check):String(i+1).padStart(2,'0')}</span>${name}${icon(ChevronRight,15)}</button>`).join('')
 }
 function lessonPanel(){
@@ -1463,12 +1512,12 @@ function changeSide(color){
  if(!history.length&&!trial){takeSide(color,true);return}
  const t=side(color)
  const yourTurn=game.turn()===color
- modal('Cầm quân '+t+'?',(game.isGameOver()?'':'<p>Giữ nguyên thế cờ và đổi bên. '+(yourTurn?'Bạn sẽ đi ngay.':'Máy sẽ đi nước tiếp theo.')+'</p>'+btn('keep-'+color,'Đổi bên trong ván này',ArrowRightLeft,'Đổi bên trong ván này','primary wide'))+
+ modal('Cầm quân '+t+'?',(game.isGameOver()?'':'<p>Giữ nguyên thế cờ và đổi bên. '+(system?'Đổi bên sẽ ngừng theo dõi hệ này. ':'')+(yourTurn?'Bạn sẽ đi ngay.':'Máy sẽ đi nước tiếp theo.')+'</p>'+btn('keep-'+color,'Đổi bên trong ván này',ArrowRightLeft,'Đổi bên trong ván này','primary wide'))+
  '<p>Ván hiện tại sẽ được lưu trong Lịch sử ván. '+(color==='b'?'Máy cầm Trắng và đi trước.':'Bạn đi trước.')+'</p>'+btn('fresh-'+color,'Bắt đầu ván mới',Plus,'Ván mới · Bạn cầm '+t,'wide')+btn('close','Hủy',null,'Hủy','wide'))
 }
 function takeSide(c,fresh){
  if(dlg.open)dlg.close()
- reset();if(fresh)startFresh()
+ reset();if(fresh)startFresh();else{system=null;pastSystemGames=[]}
  player=c;flip=c==='b';paused=false;save();render();resume()
 }
 function newGame(fresh){
@@ -1481,7 +1530,7 @@ function newGame(fresh){
  btn(fresh?'start':'apply','Xác nhận',Check,fresh?'Bắt đầu':'Áp dụng','primary wide'))
 }
 function transferDialog(){
- modal('Chuyển dữ liệu','<p>Chuyển lịch sử ván, kết quả phân tích, lịch ôn và bài đã giải giữa hai thiết bị bằng tệp riêng.</p>'+
+ modal('Chuyển dữ liệu','<p>Chuyển lịch sử ván, kết quả phân tích, lịch ôn, hệ đã lưu và bài đã giải giữa hai thiết bị bằng tệp riêng.</p>'+
   btn('export','Xuất tệp',null,'Xuất tệp','primary wide')+btn('import','Nhập tệp',null,'Nhập tệp','wide')+
   '<input type="file" hidden id="backup" accept=".json,application/json"><p>Chỉ thêm ván mới hoặc cập nhật phân tích mới hơn. Ván đang chơi được giữ nguyên.</p><p class="good" role="status" id="transferInfo"></p>')
  const picker=$('#backup'),info=$('#transferInfo')
@@ -1491,10 +1540,11 @@ function transferDialog(){
   try{
    if(f.size>40*1024*1024)throw Error('Tệp vượt quá 40 MB.')
    info.textContent='Đang kiểm tra…'
-   const incoming=parseBackup(JSON.parse(await f.text()),opening,lessons.length)
+   const incoming=parseBackup(JSON.parse(await f.text()),opening,lessons.length,systems)
    await writes
    const n=await mergeGames(incoming.games,gameId)
    done=[...new Set([...done,...incoming.done])]
+   pathCoach.merge(incoming.systems)
    save();render()
    info.textContent='Đã thêm hoặc cập nhật '+n+' ván. Đã giải '+done.length+' bài.'
   }catch{info.textContent='Không thể nhập. Hãy kiểm tra tệp Cờ Nhỏ và dung lượng lưu trữ.'}
@@ -1506,7 +1556,7 @@ async function exportBackup(){
  try{
   await writes
   const games=await Promise.all((await listGames()).map(async record=>({record,report:await getReport(record.id)})))
-  const file=new Blob([JSON.stringify({format:'co-nho-1',games,done})],{type:'application/json'})
+  const file=new Blob([JSON.stringify({format:'co-nho-1',games,done,systems:pathCoach.list()})],{type:'application/json'})
   const a=document.createElement('a')
   a.href=URL.createObjectURL(file);a.download='co-nho-'+new Date().toISOString().slice(0,10)+'.json'
   document.body.append(a);a.click();a.remove()
@@ -1571,6 +1621,7 @@ function action(a){
  if(key==='pastprev'||key==='pastnext'){archivePage+=key==='pastprev'?-1:1;drawGames();return}
  if(key==='live')return returnLive()
  if(archived&&['new','start','level','apply','undo','side','keep','fresh','sides','settings','preview','commit'].includes(key))return toast('Đang xem ván đã lưu. Bấm Ván hiện tại để chơi tiếp.')
+ if(key.startsWith('path')&&!archived)return pathCoach.action(key,val)
  if(key==='results'){recap.focus=val;render();return}
  if(key==='fix'||key==='reason'||key==='explainmove')return openRepair(Number(val),key!=='fix')
  if(key==='rescan'){broken=false;render();return}
@@ -1666,7 +1717,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.a){
   const a=b.dataset.a
   action(a)
-  if(WEB&&/^(tab-learn|lesson-|trainstart|plan$|planexit|back$|library|inspect|start$|replay-|live$|playtab)/.test(a))$('main').scrollTop=0
+  if(WEB&&/^(tab-learn|lesson-|trainstart|pathstart|pathmix|plan$|planexit|back$|library|inspect|start$|replay-|live$|playtab)/.test(a))$('main').scrollTop=0
  }
  if(b.dataset.sq)selectSquare(b.dataset.sq)
 })
@@ -1751,4 +1802,10 @@ document.addEventListener('visibilitychange',()=>{if(!host){hidden=document.hidd
 restorePending()
 if(isOver()){archiveLive(pref.archivedAt);save()}
 if(WEB)initWeb()
-render();send('ready');resume()
+render();send('ready')
+if(system){
+ const active=system
+ systemGames().then(rows=>{
+  if(system===active)pastSystemGames=systems.previous(active,player,rows)
+ }).catch(()=>toast('Chưa đọc được lịch sử luyện hệ.')).finally(()=>{if(system===active)resume()})
+}else resume()
