@@ -1,0 +1,28 @@
+{
+  "name": "conho",
+  "version": "1.0.0",
+  "description": "Cờ Nhỏ – Offline chess coach for web, mobile and Windows",
+  "scripts": {
+    "test": "node --test tests/rules.test.mjs",
+    "web": "node build.mjs --web",
+    "test:web": "node tests/web.mjs",
+    "build": "powershell.exe -NoProfile -File build.ps1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@lichess-org/chessground": "^10.5.0",
+    "chess.js": "^1.4.0",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.94.0",
+    "stockfish": "^19.0.2"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.6"
+  }
+}

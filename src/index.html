@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Cờ Nhỏ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'">
+<link rel="icon" href="brand.svg"><link rel="stylesheet" href="pieces.css"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="layout.css">
+<script defer src="app.js"></script></head>
+<body class="cg-wrap">
+<header id="bar"></header>
+<main><section id="play">
+<div class="seat" id="top"></div><div id="board" aria-label="Bàn cờ"></div><div class="seat" id="bottom"></div>
+<div id="tools"></div><div id="visionTools"></div><div id="inkTools" role="group" aria-label="Chỉnh nét vẽ"></div>
+</section>
+<aside><nav id="tabs"></nav><article id="content" aria-live="polite"></article><footer id="foot"></footer><section id="visionPanel" aria-label="Quan sát bàn cờ"></section></aside></main>
+<nav id="sections" aria-label="Điều hướng"></nav>
+<dialog></dialog><div id="toast" role="status" hidden></div>
+</body></html>

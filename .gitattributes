@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.wasm binary
+*.woff2 binary
+docs/** -text
+vendor/*.tsv -text
+vendor/replies.json -text

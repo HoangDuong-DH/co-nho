@@ -1,0 +1,154 @@
+/* Cờ Nhỏ – shared controls and the installable web layout */
+#sections:empty,.foldPanel{display:none}
+.toolList{display:grid;gap:5px;margin-top:10px}
+.toolItem{height:45px;justify-content:start;gap:13px;background:transparent}
+.toolItem svg{color:var(--mint);width:19px;height:19px}
+.toolItem:hover{background:#2b3840}
+.more{color:var(--ink)}
+#bar .more{margin:0 4px}
+.mini #tools [data-a=more]{flex:.85}
+#tools [data-a=new]{flex:1.25}
+.web .offlineChip{height:32px;border-radius:9px;background:none;font-size:11px;color:var(--dim);gap:6px}
+#offline{display:flex;gap:7px;align-items:center}
+#offline:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold)}
+#offline[data-state=ready]:before{background:var(--mint)}
+#offline[data-state=error]:before{background:#ff907d}
+.sourceLink{color:var(--mint);display:inline-block;margin-top:12px;font-size:13px}
+.installStatus{color:var(--mint);font-weight:600}
+.web body{overscroll-behavior-y:contain;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.web #board{-webkit-touch-callout:none}
+.web header{cursor:default;position:relative;gap:6px}
+.web header .space{visibility:hidden}
+.web .penMode:not(.editingInk) #tools>*{display:none}
+.web .penMode:not(.editingInk) #tools:after{content:'Kéo để vẽ • Chạm để khoanh ô';color:var(--dim);font-size:13px;margin:auto}
+.web .penMode:not(.editingInk) aside{pointer-events:none;opacity:.5}
+.web #sections{background:#171e24}
+.web #sections button{gap:8px;font-weight:500}
+.web #sections button.on{font-weight:600}
+.web #sections button:hover:enabled{color:var(--mint);background:#20302f}
+.web .libraryPage #tabs{display:none}
+.web .libraryPage #content:before{content:'Luyện tập';display:block;font-size:21px;font-weight:650;letter-spacing:-.6px;margin:2px 0 18px}
+.web .libraryPage .lesson{min-height:43px}
+.web main{max-width:1280px;margin:auto}
+.web #play{width:min(calc(100dvh - 207px),calc(100vw - 408px),760px)}
+.web #sections:not(:empty){display:flex}
+@media(min-width:761px){
+ .web #sections{position:absolute;top:0;left:50%;transform:translateX(-50%);height:50px;padding-inline:0;gap:10px}
+ .web #sections button{height:49px;padding:0 clamp(7px,1.2vw,19px)}
+ .web main{padding-top:16px}
+ .web #play{width:min(calc(100dvh - 219px),calc(100vw - 408px),760px)}
+ .web .libraryPage #content{padding:22px}
+}
+@media(min-width:761px) and (max-width:920px){
+ .web #sections{gap:2px}
+ .web #sections button{padding-inline:10px;gap:5px;font-size:12px}
+ .web .annotated .offlineChip{display:none}
+}
+@media(max-width:760px),(max-height:480px){
+ .web body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ .web #bar{height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;flex:none}
+ .web .logo{font-size:16px;gap:8px}
+ .web .logo img{width:26px}
+ .web #bar .more{margin:0;width:36px;height:39px}
+ .web #bar .more svg{width:21px;height:21px}
+ .web .offlineChip{padding-inline:4px}
+ .web #bar .calcButton{padding:0 8px}
+ .web #bar .calcButton span{display:inline}
+ .web #bar .planTag{margin-left:0;font-size:11px;height:30px;padding:0 7px}
+ .web #bar .visionLink{font-size:11px;gap:5px;padding-inline:7px}
+ .web .calculating .logo{display:none}
+ .web main{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:12px;padding:0 max(10px,env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom));margin:0;flex:1;min-height:0;width:100%;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+ .web .mainPage main{padding-bottom:16px}
+ .web #play{display:flex;flex-direction:column;width:100%;max-width:min(530px, max(320px, 60dvh));margin:0 auto}
+ .web .seat{height:38px;gap:6px}
+ .web .seat strong,.web .seat .turn{font-size:12px}
+ .web .avatar{width:24px;height:24px;border-radius:8px}
+ .web .avatar svg{width:16px;height:16px}
+ .web .seat .taken piece{height:17px;width:17px}
+ .web .sides button{height:29px;padding:0 8px}
+ .web .pill{height:28px}
+ .web .tile:hover{box-shadow:none}
+ .web #board{border-radius:10px}
+ .web #tools,.web #inkTools,.web #visionTools{gap:6px;padding-top:4px}
+ .web #tools button,.web #visionTools button{font-size:12px;height:40px;gap:6px}
+ .web #tools .planNav button{gap:1px}
+ .web #tools:has(.planNav){grid-template-columns:1.75fr 1.05fr .9fr}
+ .web #tools .planClose svg{display:none}
+ .web #tools .planTurn .planReply{gap:4px}
+ .web #tools .planState{font-size:11px}
+ .web #inkTools span{font-size:11px}
+ .web #inkTools button{padding-inline:6px}
+ .web aside{width:100%;max-width:530px;flex:none;display:flex;margin:0 auto;min-height:0;overflow:hidden;border-radius:14px}
+ .web #tabs{gap:2px;padding-inline:9px;align-items:center}
+ .web #tabs button{height:42px}
+ .web #tabs .planAuto{height:32px}
+ .web #tabs .foldPanel{display:inline-flex;flex:0 0 36px}
+ .web .folded #content,.web .folded #foot,.web .libraryPage #play{display:none}
+ .web .libraryPage aside{margin-top:12px}
+ .web .libraryPage .lesson{font-size:13px}
+ .web #content{flex:none;overflow:visible;padding:13px}
+ .web #content .soloIntro{padding:8px 0 12px}
+ .web .soloIntro svg,.web #content .soloIntro h2{display:none}
+ .web .soloIntro p{margin:0}
+ .web .modeBar{margin-bottom:10px}
+ .web .modeBar button{height:34px}
+ .web .modeBar:has(+.soloIntro){margin-bottom:0}
+ .web #foot{min-height:46px;padding:7px 10px}
+ .web #foot button{font-size:12px}
+ .web .planRow{gap:7px}
+ .web .planNote{padding:10px 12px}
+ .web .planTitle{gap:7px;padding:0}
+ .web .planTitle small{font-size:11px}
+ .web .planHelp{display:none}
+ .web .visionBody{max-height:none}
+ .web .visionTabs{padding:9px}
+ .web .visionGuide{font-size:12px}
+ .web #sections{flex:none;position:static;transform:none;gap:2px;width:100%;height:auto;min-height:60px;padding:2px 6px max(4px,env(safe-area-inset-bottom));border-bottom:0;border-top:1px solid #34414b}
+ .web #sections button{flex:1;padding:0;gap:4px;font-size:11.5px;flex-direction:column;height:55px}
+ .web #sections button svg{width:20px;height:20px}
+ .web #sections button.on:after{bottom:auto;top:-3px;left:27%;right:27%;height:2px}
+ .web #toast{bottom:calc(74px + env(safe-area-inset-bottom));text-align:center}
+ .web dialog{width:min(95vw,475px);max-height:90dvh;padding:16px}
+ .web dialog input,.web dialog select{font-size:16px}
+ .web dialog .row button{white-space:normal;height:auto;min-height:39px}
+ .web .levels button{height:43px}
+ .web .toolItem{font-size:14px}
+ .web #archive{min-height:0}
+ .web .toolList{gap:1px}
+ .web .modalhead h2{font-size:19px}
+ .web .bookSection,.web .trainHead,.web .reviewHeading,.web .option{font-size:12px}
+ .web .archiveSearch select{max-width:40%}
+ .web .steps,.web .stepList{max-height:260px}
+ .web .reviewSteps{touch-action:pan-x}
+ .web .soloIntro{min-height:auto}
+ .web .trainHead{gap:4px}
+ .web .reviewChoice strong,.web .reviewChoice b{font-size:13px}
+}
+@media(max-width:370px){
+ .web #tools button{font-size:11px;padding-inline:3px}
+ .web #tools button:not(.planStart):not([data-a=planprev]):not([data-a=plannext]) svg{display:none}
+ .web .sides button{padding:0 6px}
+ .web .seat .turn{font-size:10px}
+ .web .annotated .offlineChip{display:none}
+ .web #tabs button,.web .row button{font-size:12px}
+ .web .planTitle{font-size:13px}
+ .web .levels button{font-size:11px}
+}
+@media(max-height:480px) and (min-width:600px){
+ .web #bar{height:40px;padding-block:0;padding-inline:max(12px,env(safe-area-inset-left))}
+ .web main{flex-direction:row;align-items:flex-start;justify-content:center;gap:14px;padding-bottom:0}
+ .web #play{width:min(44vw,calc(100dvh - 92px - env(safe-area-inset-bottom)));padding-top:4px}
+ .web aside{margin-top:4px;max-height:calc(100dvh - 50px);max-width:min(48vw,530px);overflow-y:auto}
+ .web .libraryPage aside{max-width:520px}
+ .web .seat{display:none}
+ .web #sections{position:absolute;top:0;left:50%;transform:translateX(-50%);width:max-content;min-height:40px;padding:0;gap:0;border:0}
+ .web #sections button{flex-direction:row;height:40px;flex:auto;gap:5px;padding:0 8px}
+ .web #sections button svg,.web .offlineChip{display:none}
+ .web #sections button.on:after{top:auto;bottom:0}
+ .web #tools button{height:36px;font-size:11px}
+ .web #tools button:not(.planStart):not([data-a=planprev]):not([data-a=plannext]) svg{display:none}
+ .web #content{padding:8px}
+ .web .planTitle{font-size:12px;gap:3px}
+ .web .planTitle small{margin:0}
+ .web #tabs,.web #foot{flex:none}
+}
