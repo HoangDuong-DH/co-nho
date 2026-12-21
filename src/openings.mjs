@@ -1,4 +1,5 @@
 import {themeFor} from './themes.mjs'
+import {familyPlans} from './familyPlans.mjs'
 import {Chess} from 'chess.js'
 import {play} from './engine.mjs'
 import {side,label,explain,names} from './coach.mjs'
@@ -75,7 +76,8 @@ const first={
 export function openingPlan(name,moves){
  const family=families.find(([pattern])=>pattern.test(name))
  const goal=themeFor(name)||family?.[1]||first[moves[0]]
- const white=family?.[2],black=family?.[3]
+ const plans=familyPlans(name)
+ const white=plans?.white||family?.[2],black=plans?.black||family?.[3]
  return {goal,white,black,scope:'Mục đích khai cuộc'}
 }
 

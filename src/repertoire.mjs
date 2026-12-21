@@ -1,6 +1,6 @@
 import {Chess} from 'chess.js'
 import {uci,play} from './engine.mjs'
-import {openingPlan} from './openings.mjs'
+import {readStructure,localTask} from './structures.mjs'
 import {isProblem} from './recap.mjs'
 
 // A transposition is only identical if the side to move, castling rights
@@ -101,7 +101,7 @@ export function phase(fen,ply){
 }
 
 // Use actual structures, not the name of a variation that may be long gone.
-export function planFor(g,color,ply,entry){
+export function planFor(g,color,ply,formation,example){
  const stage=phase(g.fen(),ply),black=color==='b',board=g.board().flat().filter(Boolean)
  const has=(sq,c,type='p')=>g.get(sq)?.type===type&&g.get(sq).color===c
  const mine=board.filter(p=>p.color===color)
@@ -116,6 +116,8 @@ export function planFor(g,color,ply,entry){
   return 'Tìm cánh có thể tạo tốt thông. Tính đường vua tới điểm tranh chấp trước khi đổi tốt.'
  }
  const pawn=(sq,c)=>has(sq,c)
+ const shape=formation===null?null:formation?.[color]?formation:readStructure(g)
+ if(shape)return shape[color]
  const isolated=board.find(p=>p.type==='p'&&'de'.includes(p.square[0])&&!board.some(q=>q.type==='p'&&q.color===p.color&&Math.abs(q.square.charCodeAt(0)-p.square.charCodeAt(0))===1))
  if(isolated){
   const sq=isolated.square
@@ -138,18 +140,7 @@ export function planFor(g,color,ply,entry){
   return black?'Cột c không còn tốt Đen. Xem xe có đường gây sức ép lên cột này không, đồng thời để ý khả năng Trắng dùng cột e.':'Cột e không còn tốt Trắng. Tìm cách dùng xe gây sức ép trên cột e và xem Đen có thể phản công trên cột c không.'
  }
  if(pawn('c6','b')&&has('e4','w','n')&&pawn('d4','w')&&stage===0)return black?'Mã Trắng ở e4 chiếm trung tâm. So sánh đuổi mã bằng một nước phát triển với củng cố vị trí và chuẩn bị nhập thành.':'Mã e4 có thể bị đuổi bằng một nước phát triển. Tìm ô rút vừa an toàn vừa giữ sức ép lên cánh vua.'
- if(stage===0&&entry){
-  const guide=openingPlan(entry.name,entry.key.split(' '))
-  const idea=guide[black?'black':'white']||guide.goal
-  if(idea)return 'Ý đồ ban đầu · '+idea
- }
- const rank=black?'8':'1'
- const waiting=mine.filter(p=>p.square[1]===rank&&'nb'.includes(p.type))
- if(waiting.length&&stage===0)return 'Xem lại quân nhẹ ở '+waiting.map(p=>p.square).join(', ')+'. Quân nào có thể vừa ra trận vừa tác động vào trung tâm?'
- if(has('e'+rank,color,'k')&&Object.values(g.getCastlingRights(color)).some(Boolean))return 'Vua còn ở giữa. Trước khi mở cột, kiểm tra đường nhập thành và các nước chiếu của đối thủ.'
- const open='abcdefgh'.split('').filter(file=>!board.some(p=>p.type==='p'&&p.square[0]===file))
- if(mine.some(p=>p.type==='r')&&open.length)return 'Cột '+open.join(', ')+' không còn tốt. Xem xe của bạn có thể chiếm cột và đi vào hàng ngang nào mà không bị đuổi.'
- return 'Tìm quân kém hoạt động nhất. Trước khi đổi quân hoặc đẩy tốt, tính nước chiếu, bắt quân và đe dọa mạnh nhất của đối thủ.'
+ return localTask(g,color,example)
 }
 
 // Rebuild named positions and replies from the played moves. Never trust
@@ -184,6 +175,7 @@ export function createSystem(book,index){
    if(within(key,spec.root)&&key!==spec.root)branch=key
   }
   const entry=key?{name:name(key),key}:null
+  if(!node?.name)transposed=false
   return {node,at,now,expected,reached,met,onBook,transposed,entry,branch,
    trace:positions.slice(0,41).map(id)}
  }
@@ -254,7 +246,17 @@ export function createSystem(book,index){
   const pattern=[...patterns.entries()].sort((a,b)=>b[1]-a[1]).find(([,n])=>n>=2)
   return {actual,complete,analyzed,byStage,repeated,pattern,groups:[...groups.values()],recent:mean(recent),prior:mean(prior)}
  }
- return {inspect,name,record,previous,reply,trends}
+ function at(fen){
+  const node=index[position(fen)]
+  if(!node?.name)return null
+  const [code,name,base,replies]=book[node.name]
+  // A mate example has its own earlier pivot. It cannot be played from the final board.
+  return {key:node.name,name,code,line:base===node.name.split(' ').length?replies:[]}
+ }
+ function continuations(fen){
+  return Object.values(index[position(fen)]?.next||{}).sort((a,b)=>b[1]-a[1]).map(([code])=>code)
+ }
+ return {inspect,name,record,previous,reply,trends,at,continuations}
 }
 
 export const lessonsByTopic={

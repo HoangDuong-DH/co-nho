@@ -1,6 +1,6 @@
 import {Route,ChevronRight,Shuffle,BookMarked,Play,Check,ArrowLeft,RotateCcw} from 'lucide'
-import {BASE,branches,branchName,readLine,notation,savedSystems,phase,phases,planFor,studyMetrics,lessonsByTopic} from './repertoire.mjs'
-import {side,danger,explain} from './coach.mjs'
+import {BASE,branches,branchName,readLine,notation,savedSystems,phase,phases,studyMetrics,lessonsByTopic} from './repertoire.mjs'
+import {side} from './coach.mjs'
 import {levels} from './engine.mjs'
 import {moveNumber,matchReason,isProblem} from './recap.mjs'
 import {grade} from './feedback.mjs'
@@ -131,7 +131,7 @@ export function systemCoach({book,systems,catalogue,cleanSearch,btn,icon,disc,es
    start({root,focus},color,level,recent())
   }
  }
- function panel({game,history,system,player,auto,hint,past}){
+ function panel({game,history,system,player,auto,hint,past,showPlan}){
   const state=systems.inspect(system,history),i=history.length
   const label=branchName(state.branch||system.root,book)
   const move=state.expected
@@ -139,20 +139,19 @@ export function systemCoach({book,systems,catalogue,cleanSearch,btn,icon,disc,es
   const status=off?'Đã rẽ nhánh':!state.met?'Đang vào hệ':!state.onBook||!Object.keys(state.node?.next||{}).length?'Tự do':state.transposed?'Chuyển vị':'Trong sách'
   const stage=phase(game.fen(),i)
   const mine=game.turn()===player
-  const tip=mine?danger(game.fen())?.text:''
-  const goal=tip||planFor(game,player,i,state.onBook?state.entry:null)
   const prior=mine?past.map(r=>r.progress?.study?.faults.find(f=>f.id.startsWith(state.now+' '))).filter(Boolean):[]
   const memory=prior.length?'<p class="gold">Bạn từng vấp ở thế này trong '+prior.length+' ván. '+(lessonsByTopic[prior[0].theme]?.[1]||'Hãy thử tính thêm một nước đáp trước khi quyết định.')+'</p>':''
   const target=system.focus||system.root
-  const lead=move&&mine&&(!auto||!i)?'<p><b>Để vào thế đã chọn</b> · '+esc(move.san)+'<br>'+esc(explain(move))+'</p>':''
   const deviation=off?'<p>Thế hiện tại khác lộ trình. Bạn có thể đánh tiếp hoặc bấm Đi lại. HLV chấm theo chất lượng nước đi.</p>':''
   const name=book[system.root]?shorten(systems.name(system.root).split(': ')[0],30):'Chuỗi riêng'
-  const heading=label===name||!book[system.root]&&!state.branch?name:name+' · '+shorten(label,34)
+  const current=state.node?.name&&state.entry&&book[state.entry.key]
+  const heading=current&&state.reached?shorten(current[1].replace(': ',' · '),70):
+   label===name||!book[system.root]&&!state.branch?name:name+' · '+shorten(label,34)
   return '<section class="pathLive"><div class="pathTitle">'+icon(Route,16)+'<b>'+esc(heading)+'</b></div>'+
    '<div class="pathLine"><small>'+phases[stage]+' · '+status+'</small>'+btn('pathopen','Xem hệ và tiến độ',null,'Hệ & tiến độ','quiet')+'</div>'+
    '<div id="pathVerdict"></div>'+
    '<details class="pathIdea" '+(auto||hint?'open':'')+'><summary>Kế hoạch của '+side(player)+'</summary>'+
-   memory+(mine&&goal?'<p>'+esc(goal)+'</p>':'')+deviation+lead+
+   memory+(mine?showPlan(move):'')+deviation+
    (state.transposed&&state.entry?'<small>Cùng thế với '+esc(state.entry.name)+' dù thứ tự đi khác.</small>':'')+
    '<small>Lộ trình · '+esc(notation(target))+'</small></details></section>'
  }

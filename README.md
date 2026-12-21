@@ -22,6 +22,16 @@ Mở **Luyện tập → Luyện theo hệ · Cả ván** trên điện thoại 
 - **Hệ & tiến độ** thống kê các ván đã lưu của chế độ này theo màu và vị trí thực sự đạt tới. Kết quả thắng, hòa, thua chỉ tính ván đã kết thúc. Độ chính xác, lỗi theo giai đoạn và lỗi lặp dựa trên các ván đã chấm, kể cả ván dở. Giai đoạn được ước tính từ số lượt và lượng quân còn lại. Mở **Xem tiến bộ → Luyện lỗi** để ôn riêng các ván này theo lịch ôn hiện có.
 - Khi có nhiều nước đáp trong sách, máy cân nhắc số nhánh tiếp theo, các lần bạn đã gặp nước đó và lỗi trong vài lượt sau đó ở tối đa 24 ván gần nhất có cùng thế. Hệ thống thay đổi tần suất bằng lịch sử trên thiết bị. Các kế hoạch là gợi ý theo cấu trúc quân và tình huống, không bảo đảm một cách chơi luôn đúng.
 
+## Đọc thế cờ cùng HLV
+
+Trong **Thư viện khai cuộc**, chọn một biến và đổi giữa **Trắng** và **Đen**. Phần mục đích nói về ý đồ ban đầu. Khung xanh đọc thế ở cuối biến và phân biệt kế hoạch của bạn với cách bên kia có thể chống lại. Với biến kết thúc bằng chiếu hết, phần ứng phó bắt đầu từ lúc bên thua còn có thể tránh bẫy.
+
+Khi chơi hoặc xem lại ván, mở **Kế hoạch của Trắng** hoặc **Kế hoạch của Đen** để xem thế hiện tại. HLV nhận diện các mối đe dọa, cấu trúc tốt, quân bị ghim, đường mở và vị trí hai vua. Xoay bàn chỉ đổi hướng nhìn. Khi luyện từng nước, bấm **Gợi ý** để xem chuỗi mẫu mà không phải rời bài.
+
+Mở **Ví dụ** để xem từng nước và lý do. Nếu sách có cách đáp khác cho đối thủ và còn nước tiếp theo cho bạn, mở dòng **Nếu…** để so sánh. Đây là nhánh minh họa, không có nghĩa đó là nước mạnh thứ hai. Khi vị trí thay đổi, ứng dụng kiểm tra lại bên tới lượt, vị trí quân, quyền nhập thành và khả năng bắt tốt qua đường. Các kế hoạch và cảnh báo là gợi ý để tính tiếp. Stockfish tính trực tiếp trên máy để chấm nước.
+
+Có thể đối chiếu ý tưởng của [Sicilian Najdorf](https://lichess.org/opening/Sicilian_Defense_Najdorf_Variation), [Phòng thủ Pháp](https://www.chess.com/openings/French-Defense), [Phòng thủ Ấn Độ cánh vua](https://www.chess.com/openings/kings-indian-defense) và [cấu trúc tốt Carlsbad](https://www.chess.com/terms/carlsbad-pawn-structure-chess). Ứng dụng chạy ngoại tuyến, không tải các trang này khi chơi.
+
 ## Chuyển dữ liệu riêng
 
 Vào **☰ → Tùy chỉnh → Chuyển dữ liệu → Xuất tệp**. Chuyển tệp JSON sang máy kia rồi chọn **Nhập tệp**. Thao tác này chuyển các ván đã lưu, phân tích, hệ khai cuộc đã lưu, tiến độ luyện lỗi và bài đã giải. Khi trùng ván, ứng dụng ưu tiên bản phân tích cập nhật gần hơn. Ván đang chơi vẫn giữ nguyên. Hãy sao lưu trước khi xóa dữ liệu trình duyệt. Không tải tệp này lên kho công khai.

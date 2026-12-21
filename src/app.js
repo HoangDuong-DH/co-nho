@@ -1,4 +1,5 @@
 import {initWeb,offlineLabel,installation,install} from './web.mjs'
+import {currentExample,positionGuide,guideHTML} from './strategy.mjs'
 import {createSystem,validSystem,studyMetrics} from './repertoire.mjs'
 import {systemCoach} from './systemCoach.mjs'
 import {Calculation} from './calculation.mjs'
@@ -80,11 +81,12 @@ function opening(source){
  const moves=source||(trial?[...history,trial.m]:history.slice(0,review??history.length))
  const notation=moves.map(m=>m.san)
  for(let i=Math.min(moves.length,48);i>0;i--){
-  const key=notation.slice(0,i).join(' ')
-  if(!Object.hasOwn(BOOK,key))continue
+  const played=notation.slice(0,i).join(' ')
+  const key=Object.hasOwn(BOOK,played)?played:systems.at(moves[i-1].after)?.key
+  if(!key||!Object.hasOwn(BOOK,key))continue
   const [code,name]=BOOK[key]
-  const plan=openingPlan(name,notation.slice(0,i))
-  return {key,code,name,plan,last:moves[i-1],earlier:i<moves.length}
+  const plan=openingPlan(name,key.split(' '))
+  return {key,code,name,plan,last:moves[i-1],earlier:i<moves.length,transposed:played!==key}
  }
 }
 function opponent(){return !archived&&!drill&&!exercise&&!trial&&review===null&&!study&&game.turn()!==player&&!game.isGameOver()}
@@ -430,6 +432,21 @@ function header(){
  $('#bar').innerHTML=(mini?compact:logo)+'<div class="space">'+icon(Grip,15)+'</div>'+ink+calculator+vision+
   (mini&&!drill?'':options)+windowButtons()
 }
+function coachAt(g,color,ply,options){
+ return guideHTML(positionGuide(g,color,ply,{systems,...options}),esc)
+}
+function currentPlan(expected){
+ const last=history.at(-1)
+ const analysis=hint?.top||(report?.n===history.length&&!report.isTrial?report.reply:null)
+ const reading=keyHistory===history?readings.get(keys[history.length]):null
+ const context=currentExample(game,systems,{analysis,reading,expected})
+ const canRefresh=!expected&&!analysis&&!reading&&history.length
+ return '<div id="currentPlan"'+(canRefresh?' data-pending="true"':'')+'>'+
+  coachAt(game,player,history.length,{last,...context})+'</div>'
+}
+function planFold(html,color=player){
+ return html?'<details class="boardIdea"><summary>Kế hoạch của '+side(color)+'</summary>'+html+'</details>':''
+}
 function render(){
  document.body.className='cg-wrap theme'+theme+(penMode?' penMode':'')+(mini?' mini':'')+(plan?' calculating':'')
  header()
@@ -453,7 +470,7 @@ function render(){
  const el=$('#content')
  el.innerHTML=study?variation():exercise?lessonPanel():tab==='learn'?library():tab==='history'?timeline():coach()
  if(tab==='coach'&&!study&&!exercise&&review===null&&!trial&&!isOver()){
-  if(system&&!archived&&!paused&&!hint?.m)el.insertAdjacentHTML('afterbegin',pathCoach.panel({game,history,system,player,auto,hint,past:pastSystemGames}))
+  if(system&&!archived&&!paused&&!hint?.m)el.insertAdjacentHTML('afterbegin',pathCoach.panel({game,history,system,player,auto,hint,past:pastSystemGames,showPlan:currentPlan}))
   el.insertAdjacentHTML('afterbegin','<div class="row modeBar">'+btn('solo','Tự đánh',User,'Tự đánh',auto?'':'picked')+btn('guided','Có HLV',GraduationCap,'Có HLV',auto?'picked':'')+'</div>')
  }
  el.scrollTop=0
@@ -511,6 +528,10 @@ function catalog(training=false){
 function showResults(){
  const term=cleanSearch(findText)
  const matches=catalogue.filter(x=>x.query.includes(term))
+ if(term){
+  const priority=x=>cleanSearch(x.key)===term?0:cleanSearch(x.name)===term?1:2
+  matches.sort((a,b)=>priority(a)-priority(b))
+ }
  const size=6,max=Math.max(1,Math.ceil(matches.length/size))
  page=Math.max(0,Math.min(page,max-1))
  const items=matches.slice(page*size,(page+1)*size)
@@ -529,11 +550,11 @@ function openingBox(){
 function describeOpening(op=opening(),color=player,fromCatalog=false){
  if(!op)return
  const lesson=makeLesson(op.key,BOOK[op.key])
- activeBook={lesson,color,fromCatalog,earlier:op.earlier}
+ activeBook={lesson,color,fromCatalog,earlier:op.earlier,transposed:op.transposed}
  bookDialog()
 }
 function bookDialog(){
- const {lesson,color,fromCatalog,earlier}=activeBook
+ const {lesson,color,fromCatalog,earlier,transposed}=activeBook
  const {key,code,name,plan,base,line,fork,detail}=lesson
  const {lead,mine,cause,next,again,warning}=responseFor(lesson,color)
  const replay=btn('bookdemo','Xem ví dụ từng nước',Play,'Ví dụ từng nước','primary')
@@ -543,11 +564,14 @@ function bookDialog(){
  const turn=base?(Math.ceil(base/2)+'. '+line[base-1].san):'ban đầu'
  const notice=fork?'Chuỗi gốc kết thúc bằng chiếu hết. Xem cách tránh bẫy từ vị trí sau '+turn+'.':earlier?'Ván đã đi tiếp. Phần này xét vị trí khi khai cuộc được nhận diện.':''
  const advice=plan[color==='w'?'white':'black']
+ const sample=coachAt(new Chess(lesson.reply[0].before),color,base,{line:lesson.reply,last:line[base-1],source:'Ví dụ Stockfish trong sách'})
  modal('Học khai cuộc',`<div class="bookTitle">${icon(BookMarked)}<strong>${code} · ${esc(name)}</strong></div>
  <div class="bookSection"><h4>Mục đích</h4><p>${plan.goal}</p></div>
  ${line.length>1?'<p class="pivot"><b>Điểm nhấn · '+line.at(-1).san+'</b> '+detail+'</p>':''}
  ${notice?'<p class="gold">'+notice+'</p>':''}
+ ${transposed?'<small>Thứ tự đi trong sách khác ván của bạn nhưng dẫn đến cùng thế khai cuộc.</small>':''}
  <div class="row perspective">${choices}</div>
+ ${sample}
  ${btn('trainsetup','Luyện tập khai cuộc này',GraduationCap,'Luyện tập · '+side(color),'primary wide trainEntry')}
  <section class="counter"><small>${lead}</small><h4>${disc(color)}${side(color)} · ${label(mine)} <em>${mine.san}</em></h4><p>${cause}</p>
  ${next?'<p class="reaction"><b>'+warning+'</b> · '+side(enemy)+' đi '+label(next).toLowerCase()+'. '+(again?'Bạn có thể đáp bằng '+label(again).toLowerCase()+'.':'')+'</p>':''}</section>
@@ -684,6 +708,9 @@ function renderPractice(){
   f?btn('trainretry','Chỉ nước đúng và đi lại',Undo2,'Chỉ cách đi lại','primary wide'):
   change+(d.done?btn('trainagain','Tập lại bài',RotateCcw,'Tập lại','primary'):btn('trainlist','Đổi khai cuộc',BookOpen,'Đổi bài'))
 }
+function drillPlan(d,reveal){
+ return coachAt(d.g,d.color,d.index,{last:d.last,line:reveal?d.path.slice(d.index,d.index+4):[],source:'Theo bài đang luyện'})
+}
 function practiceText(d){
  if(paused)return title(Pause,'Đã tạm dừng')+'<p>Tiếp tục khi bạn sẵn sàng.</p>'
  const f=d.fault
@@ -704,6 +731,7 @@ function practiceText(d){
   ${fold('Nước vừa thử · '+label(f.move),'<p>'+f.why+'</p>')}</section>
   <section class="moveCard advice"><div class="cardCaption">Thử lại · ${d.next.san}</div><div class="cardMove"><strong>${label(d.next)}</strong></div>
   <p>${whyMove(d.next)}</p></section>
+  ${planFold(drillPlan(d,true),d.color)}
   <small>Bàn cờ đã trở về trước nước vừa thử. Đi lại ngay hoặc bấm nút dưới để xem mũi tên.</small>`
  }
  if(!d.mine)return (d.last?moveBlock(d.last,'Đúng nước · '+d.last.san,'advice'):'')+title(Bot,'Máy đang đi theo bài…')
@@ -712,7 +740,7 @@ function practiceText(d){
   title(Crosshair,d.avoid&&d.index===d.split?'Tìm cách tránh chiếu hết':'Đến lượt bạn · '+side(d.color),'good')+
   '<p>'+(d.index>=d.split?'Tìm nước đáp trong ví dụ Stockfish.':'Đi theo trình tự của biến đã chọn.')+' Bấm Gợi ý nếu cần xem nước mẫu.</p>'
  const prev=d.path[d.index-2]
- return intro+advice+(prev?.color===d.color&&d.index-2>=d.start?fold('Đúng · '+label(prev),'<p>'+whyMove(prev)+'</p>'):'')+
+ return intro+advice+planFold(drillPlan(d,d.hint),d.color)+(prev?.color===d.color&&d.index-2>=d.start?fold('Đúng · '+label(prev),'<p>'+whyMove(prev)+'</p>'):'')+
   (d.index===0?'<p>'+d.lesson.plan.goal+'</p>':fold('Mục đích khai cuộc','<p>'+d.lesson.plan.goal+'</p>'))
 }
 
@@ -1348,6 +1376,13 @@ function refreshGrades(){
  if(isOver())updateRecap()
  const panel=$('#feedback')
  if(panel)panel.innerHTML=gradePanel()
+ const planSlot=$('#currentPlan[data-pending]')
+ const reading=planSlot&&!planSlot.querySelector('details[open]')&&readings.get(keys[history.length])
+ if(reading?.line?.length){
+
+  planSlot.outerHTML=currentPlan()
+
+ }
  if(system&&!archived)pathCoach.feedback(history,player,i=>readings.get(keys[i]))
  for(const slot of document.querySelectorAll('[data-mark]'))slot.innerHTML=badge(gradeAt(+slot.dataset.mark))
 }
@@ -1390,7 +1425,7 @@ function soloPanel(){
  <div class="cardMove"><div class="chessIcon">${piece({color:last.color,type:last.piece})}</div><strong>${label(last)}</strong><span>${last.san}</span></div></section>`
  const prompt=hint?.question?`<section class="moveCard advice"><div class="context">Gợi ý nhẹ ${btn('clear','Đóng gợi ý',X,'','bare')}</div><p>${hint.question}</p>${btn('hint','Hiện nước gợi ý',Lightbulb,'Hiện nước gợi ý','wide')}</section>`:''
  const info=grading?fold('Cách đọc điểm','<p>Điểm dương nghiêng về Trắng, điểm âm nghiêng về Đen. Một điểm xấp xỉ một tốt. M là số nước tới chiếu hết. Nhãn dựa trên so sánh nhanh của Stockfish trước và sau nước đi. Bấm từng nước để xem phân tích.</p>'):''
- return block+prompt+(last&&!hint&&!opponent()?'<div class="soloLinks">'+(opening()?btn('opening','Xem khai cuộc',BookMarked,'Xem khai cuộc','quiet'):'')+info+'</div>':'')
+ return block+prompt+(last&&!system&&!opponent()?planFold(currentPlan()):'')+(last&&!hint&&!opponent()?'<div class="soloLinks">'+(opening()?btn('opening','Xem khai cuộc',BookMarked,'Xem khai cuộc','quiet'):'')+info+'</div>':'')
 }
 function liveCoach(){
  const last=history.at(-1)
@@ -1401,7 +1436,7 @@ function liveCoach(){
  '<div class="cardActions">'+btn('hint','Chỉ nước trên bàn',Lightbulb,'Chỉ trên bàn')+lineButton('reply',last.before,[uci(last),...row.line],'Xem tiếp')+'</div>'):
  (busy?loading():btn('hint','Tìm nước gợi ý',Lightbulb,'Gợi ý cho tôi','primary wide'))
  return moveBlock(last,'Máy vừa đi · '+side(last.color))+
- watch()+response+openingBox()+
+ watch()+response+(system?'':planFold(currentPlan()))+openingBox()+
  (history.length>1?btn('actual-'+(history.length-1),'Xem lại nước của bạn',History,'Xem lại nước của bạn · '+history.at(-2).san,'quiet'):'')+
  btn('actual-'+history.length,'Xem lại nước máy',ScanEye,'Phân tích nước máy · '+last.san,'quiet')
 }
@@ -1424,7 +1459,7 @@ function coach(){
   const reply={line:top.line.slice(1),mate:top.mate<0?-top.mate:null}
   const second=sequence(m.before,alt?.line)[0]
   return '<div class="context">Gợi ý cho '+side(player)+btn('clear','Đóng gợi ý',X,'Đóng','quiet')+'</div>'+
-   (m.san.endsWith('#')?'':watch())+moveBlock(m,top.fromSystem?'Theo hệ đã chọn':'Bạn nên thử','advice')+branch(m,reply,'hint')+
+   (m.san.endsWith('#')?'':watch())+moveBlock(m,top.fromSystem?'Theo hệ đã chọn':'Bạn nên thử','advice')+planFold(currentPlan())+branch(m,reply,'hint')+
    (second?fold('Cách khác · '+label(second),'<p>'+explain(second)+'</p>'+lineButton('alt',m.before,alt.line,'Xem cách khác')):'')
  }
  if(!trial&&review===null&&busy==='Đang tìm gợi ý')return loading()
@@ -1442,6 +1477,7 @@ function coach(){
   return `<div class="context">${heading}<span class="badge ${tone}">${tag}</span></div>`+
    moveBlock(m,(isTrial?'Bạn thử đi':side(m.color)+' đã đi'))+next+
    (busy?loading():'')+(end?title(Flag,end):'')+
+   (!end?planFold(coachAt(new Chess(m.after),player,n,{last:m,line:reply?.line,source:'Stockfish tại thế này'})):'')+
    (actual?fold('Nếu đi theo gợi ý của máy',branch(m,reply,'reply')):branch(m,reply,'reply'))+
    (altMove?fold((same?'Cách khác':'Nước đề xuất')+' · '+label(altMove),'<p>'+prevention(altMove)+' '+explain(altMove)+'</p>'+lineButton('better',m.before,better.line,'Xem phương án này')):'')+
    (reply?fold('Điểm trước và sau nước đi','<div class="numbers">Góc nhìn của '+side(m.color)+' <b>'+score(best)+' → '+score(reply,true)+'</b></div><small>Điểm dương có lợi cho '+side(m.color)+'. Một điểm xấp xỉ giá trị một tốt. Điểm chỉ là ước tính.</small>'):'')+
@@ -1480,6 +1516,7 @@ function variation(){
  return `<div class="context">${study.book?(i<study.bookEnd?'Chuỗi gốc · ':'Stockfish · ')+study.book.lesson.code:'Diễn biến giả định'} <span>${i+1} / ${line.length}</span></div>
  ${study.book?'<div class="studyName">'+esc(study.book.lesson.name)+'</div>':''}<div class="row steps">${btn('prev','Nước trước',ChevronLeft,'Trước','',i<0)}${btn('next','Nước sau',ChevronRight,'Sau','',i===line.length-1)}</div>`+
  (m?moveBlock(m,(m.color===team()?'Bạn':'Máy')+' · '+side(m.color),m.color===team()?'advice':'forecast'):title(History,'Trước khi đi'))+
+ (study.book?planFold(coachAt(viewed(),team(),i+1,{last:m,line:line.slice(i+1,i+5),source:'Theo biến đang xem'}),team()):'')+
  '<div class="stepList">'+line.map((x,j)=>(j===study.bookEnd?'<small class="divider">Stockfish · Cách đối phó</small>':'')+btn('step-'+j,label(x),null,'<small>'+(j+1)+'</small>'+disc(x.color)+side(x.color)+'<strong>'+label(x)+'</strong>',j===i?'picked':'')).join('')+'</div>'
 }
 function library(){
