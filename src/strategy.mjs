@@ -137,20 +137,20 @@ export function positionGuide(g,color,ply,{line,source,last,systems}={}){
  return {title,color,opp,warning,plan,counter,example,source,alternative}
 }
 
-export function guideHTML(guide,esc,{showLine=true}={}){
+export function guideHTML(guide,esc,{showLine=true,view='',branchView=''}={}){
  if(!guide)return ''
  const {title,color,opp,warning,plan,counter,example,source,alternative}=guide
  const a=alternative
  const contrast=a?'<details class="ideaBranch"><summary>Nếu '+side(opp)+' chọn '+esc(a.move.san)+' thay cho '+esc(a.main.san)+'</summary>'+
    '<p>'+(a.setup?'Sau '+esc(a.setup)+', ':'')+side(opp)+' có thể đi <b>'+esc(a.move.san)+'</b>. '+esc(a.why)+'</p>'+
-   '<p><b>Bạn có thể đáp '+esc(a.answer.san)+'</b> '+esc(a.how)+'</p></details>':''
+   '<p><b>Bạn có thể đáp '+esc(a.answer.san)+'</b> '+esc(a.how)+'</p>'+branchView+'</details>':''
  const preview=example.map(e=>e.move.san).join(' ')
  const rows=example.map(({move,reason},i)=>{
   const label=move.color===color?i===0?'Bạn':'Bạn đáp':i===0?side(opp)+' đi':'Nếu '+side(opp)
   return '<div class="ideaStep"><span class="'+(move.color===color?'good':'')+'">'+label+' <b>'+esc(move.san)+'</b></span><span>'+esc(reason)+'</span></div>'
  }).join('')
  return '<div class="positionIdea" data-color="'+color+'"><strong>'+esc(title)+'</strong>'+
-  (warning?'<p class="gold">'+esc(warning)+'</p>':'')+
+  view+(warning?'<p class="gold">'+esc(warning)+'</p>':'')+
   '<p><b>Bạn · '+side(color)+'</b> '+esc(plan)+'</p>'+
   '<p><b>Góc nhìn '+side(opp)+'</b> '+esc(counter.replace(/\b[Bb]ạn\b/g,side(opp)))+'</p>'+
   (showLine&&example.length?'<details class="ideaLine"><summary>Ví dụ · '+esc(preview)+'</summary><small>'+esc(source||'Một cách triển khai')+'</small>'+rows+'</details>'+contrast:'')+'</div>'

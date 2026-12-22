@@ -305,7 +305,7 @@ export function createBoardTools(board,{btn,icon,onCalculatedMove,notice}){
   hover=sq;paint()
  }
  function track(e){
-  if(e.pointerType==='touch'||pen)return
+  if(e.pointerType==='touch'||pen||document.body.classList.contains('showingIdea'))return
   if(editing){highlightMark(strokeAt(board,e));return}
   if(!inspecting&&!live)return
   if(!e.buttons||(!inspecting&&e.buttons===1))moveOver(e.target.closest('[data-sq]')?.dataset.sq||'')

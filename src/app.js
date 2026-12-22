@@ -1,5 +1,6 @@
 import {initWeb,offlineLabel,installation,install} from './web.mjs'
-import {currentExample,positionGuide,guideHTML} from './strategy.mjs'
+import {currentExample,positionGuide,guideHTML,legalExample} from './strategy.mjs'
+import {createDiagramView} from './diagramView.mjs'
 import {createSystem,validSystem,studyMetrics} from './repertoire.mjs'
 import {systemCoach} from './systemCoach.mjs'
 import {Calculation} from './calculation.mjs'
@@ -141,7 +142,14 @@ async function analyze(n,isTrial=false){
   report.best=best?.top;report.alt=best?.second
   const reply=after.isGameOver()?null:await (live?suggestedLine(after):engine.search(after))
   if(id!==token)return
-  report.reply=reply?.top;busy='';render()
+  report.reply=reply?.top;busy=''
+  const reopen=diagram.active&&boardIdea?.fen===after.fen()
+  const step=diagram.index
+  render()
+  if(reopen&&boardIdea?.fen===viewed().fen()){
+   illustrate(false)
+   if(step)diagram.advance(step)
+  }
  }catch(e){failure(e,id)}
 }
 async function suggest(){
@@ -235,6 +243,7 @@ function selectSquare(sq){
 const pieceClass={p:'pawn',q:'queen',b:'bishop',r:'rook',k:'king',n:'knight'}
 const piece=p=>`<piece class="${pieceClass[p.type]} ${p.color==='w'?'white':'black'}"></piece>`
 function draw(){
+ if(diagram.active&&!keepDiagram)dismissIdea()
  const view=shownPlan()
  const g=view?.g||viewed(),m=view?view.last:currentMove(),check=g.isCheck()
  legal=selected?g.moves({square:selected,verbose:true}):[]
@@ -432,8 +441,94 @@ function header(){
  $('#bar').innerHTML=(mini?compact:logo)+'<div class="space">'+icon(Grip,15)+'</div>'+ink+calculator+vision+
   (mini&&!drill?'':options)+windowButtons()
 }
+// A redraw at the same position should not recalculate the whole guide.
+// Keep separate references because the book dialog can cover a live game.
+const diagram=createDiagramView({board,btn,esc,piece})
+const illustrationEngine=new Engine()
+let boardIdea=null,bookIdea=null,requestIdea=0,keepDiagram=false,awaitingGrade=null
+function dismissIdea(){
+ requestIdea++;awaitingGrade=null
+ illustrationEngine.cancel()
+ diagram.close()
+}
 function coachAt(g,color,ply,options){
- return guideHTML(positionGuide(g,color,ply,{systems,...options}),esc)
+ const {last,line,source,library=false,assisted=false}=options
+ const fen=g.fen(),key=[fen,color,ply,last?.before,last?.san,source,assisted,
+  line?.slice(0,4).map(m=>typeof m==='string'?m:uci(m)).join(' ')].join('|')
+ const cached=library?bookIdea:boardIdea
+ if(cached?.key===key)return cached.html
+ const guide=positionGuide(g,color,ply,{systems,...options})
+ if(!guide)return ''
+ const view=btn('showidea',assisted?'Xem trên bàn và ghi nhận gợi ý':'Xem kế hoạch trên bàn cờ',Route,assisted?'Xem trên bàn · Gợi ý':'Xem trên bàn','showIdea')+
+  (library?'':'<div id="ideaNotes"></div>')
+ const branchView=btn('showbranch','Minh họa cách đáp khác',Route,'Xem nhánh này trên bàn','showIdea')
+ const html=guideHTML(guide,esc,{view,branchView})
+ const model={guide,key,fen,html,assisted}
+ if(library)bookIdea=model
+ else boardIdea=model
+ return html
+}
+async function illustrate(branch){
+ if((paused&&!dlg.open)||plan||penMode||boardTools.inspecting||boardTools.editing||hidden)return
+ if(diagram.active&&!branch){dismissIdea();return}
+ const library=dlg.open
+ let model=library?bookIdea:boardIdea
+ if(!model)return
+ if(library){
+  if(!activeBook||!dlg.querySelector('.positionIdea'))return
+  bookReplay(true,true)
+ }else if(model.assisted&&drill?.mine&&!drill.fault){
+  drill.reveal();selected='';render()
+  model=boardIdea
+ }
+ const g=viewed()
+ if(!model||model.fen!==g.fen()||model.guide.color!==team())return
+ dismissIdea()
+ const id=requestIdea
+ endDrag();boardTools.cancel()
+ if(selected){selected='';draw()}
+ const open=()=>{
+  if(id!==requestIdea||hidden||paused||model.fen!==viewed().fen()||team()!==model.guide.color)return
+  diagram.show(model,branch,flipped())
+  const panel=$('#content .positionIdea')
+  const section=panel?.closest('details')
+  if(section)section.open=true
+  if(WEB)$('main').scrollTop=0
+ }
+ if(!model.guide.example.length&&!g.isGameOver()){
+  // This only occurs with grading disabled, between engine results, or
+  // beyond a finite book line. Never start another worker on a hover.
+  const value=keyHistory===history&&g===game&&readings.get(keys.at(-1))
+  const sample=systems.at(model.fen)?.line
+  const line=value?.line?.length?value.line:sample
+  if(line?.length)model={...model,guide:{...model.guide,example:legalExample(g,line)}}
+  else{
+   open()
+   try{
+    // An existing judge or live analysis already owns this position.
+    if(busy==='Đang phân tích')return
+    if(g===game&&canGrade()&&run&&!broken){
+     awaitingGrade=()=>{
+      const reading=readings.get(keys[history.length])
+      if(!reading&&!broken)return
+      awaitingGrade=null
+      if(reading?.line?.length&&id===requestIdea&&diagram.active){
+       model={...model,guide:{...model.guide,example:legalExample(g,reading.line)}}
+       open()
+      }else if(broken)toast('Chưa có nước gợi ý. Bạn vẫn xem được ô yếu và quân bị nhắm.')
+     }
+     return
+    }
+    const result=await illustrationEngine.search(new Chess(model.fen),0,true)
+    if(id!==requestIdea||!diagram.active)return
+    model={...model,guide:{...model.guide,example:legalExample(g,result.top.line)}}
+   }catch(e){
+    if(id===requestIdea&&e.name!=='AbortError')toast('Chưa lấy được nước minh họa. Bạn vẫn xem được các ô và quân bị nhắm.')
+    return
+   }
+  }
+ }
+ open()
 }
 function currentPlan(expected){
  const last=history.at(-1)
@@ -448,6 +543,7 @@ function planFold(html,color=player){
  return html?'<details class="boardIdea"><summary>Kế hoạch của '+side(color)+'</summary>'+html+'</details>':''
 }
 function render(){
+ if(!keepDiagram)dismissIdea()
  document.body.className='cg-wrap theme'+theme+(penMode?' penMode':'')+(mini?' mini':'')+(plan?' calculating':'')
  header()
  if(plan){syncGrades();renderCalculation();return}
@@ -564,7 +660,7 @@ function bookDialog(){
  const turn=base?(Math.ceil(base/2)+'. '+line[base-1].san):'ban đầu'
  const notice=fork?'Chuỗi gốc kết thúc bằng chiếu hết. Xem cách tránh bẫy từ vị trí sau '+turn+'.':earlier?'Ván đã đi tiếp. Phần này xét vị trí khi khai cuộc được nhận diện.':''
  const advice=plan[color==='w'?'white':'black']
- const sample=coachAt(new Chess(lesson.reply[0].before),color,base,{line:lesson.reply,last:line[base-1],source:'Ví dụ Stockfish trong sách'})
+ const sample=coachAt(new Chess(lesson.reply[0].before),color,base,{line:lesson.reply,last:line[base-1],source:'Ví dụ Stockfish trong sách',library:true})
  modal('Học khai cuộc',`<div class="bookTitle">${icon(BookMarked)}<strong>${code} · ${esc(name)}</strong></div>
  <div class="bookSection"><h4>Mục đích</h4><p>${plan.goal}</p></div>
  ${line.length>1?'<p class="pivot"><b>Điểm nhấn · '+line.at(-1).san+'</b> '+detail+'</p>':''}
@@ -709,7 +805,7 @@ function renderPractice(){
   change+(d.done?btn('trainagain','Tập lại bài',RotateCcw,'Tập lại','primary'):btn('trainlist','Đổi khai cuộc',BookOpen,'Đổi bài'))
 }
 function drillPlan(d,reveal){
- return coachAt(d.g,d.color,d.index,{last:d.last,line:reveal?d.path.slice(d.index,d.index+4):[],source:'Theo bài đang luyện'})
+ return coachAt(d.g,d.color,d.index,{last:d.last,assisted:!reveal,line:reveal?d.path.slice(d.index,d.index+4):[],source:'Theo bài đang luyện'})
 }
 function practiceText(d){
  if(paused)return title(Pause,'Đã tạm dừng')+'<p>Tiếp tục khi bạn sẵn sàng.</p>'
@@ -744,11 +840,11 @@ function practiceText(d){
   (d.index===0?'<p>'+d.lesson.plan.goal+'</p>':fold('Mục đích khai cuộc','<p>'+d.lesson.plan.goal+'</p>'))
 }
 
-function bookReplay(response){
+function bookReplay(response,diagramStart=false){
  const {lesson,color}=activeBook
  const {line,base,reply,fork}=lesson
  const full=response?line.slice(0,base).concat(reply):fork?line:line.concat(reply)
- const focus=response?base+responseFor(lesson,color).i:0
+ const focus=diagramStart?base-1:response?base+responseFor(lesson,color).i:0
  dlg.close()
  study={start:line[0].before,line:full,i:focus,book:activeBook,bookEnd:response?base:line.length,flipped:color==='b'}
  selected='';paused=false;render()
@@ -1376,13 +1472,10 @@ function refreshGrades(){
  if(isOver())updateRecap()
  const panel=$('#feedback')
  if(panel)panel.innerHTML=gradePanel()
+ awaitingGrade?.()
  const planSlot=$('#currentPlan[data-pending]')
- const reading=planSlot&&!planSlot.querySelector('details[open]')&&readings.get(keys[history.length])
- if(reading?.line?.length){
-
-  planSlot.outerHTML=currentPlan()
-
- }
+ const reading=planSlot&&!diagram.active&&!planSlot.querySelector('details[open]')&&readings.get(keys[history.length])
+ if(reading?.line?.length)planSlot.outerHTML=currentPlan()
  if(system&&!archived)pathCoach.feedback(history,player,i=>readings.get(keys[i]))
  for(const slot of document.querySelectorAll('[data-mark]'))slot.innerHTML=badge(gradeAt(+slot.dataset.mark))
 }
@@ -1627,6 +1720,23 @@ function nav(dir){
  else if(review!==null)inspect(Math.min(history.length,Math.max(0,review+dir)))
 }
 function action(a){
+ if(a==='showidea'||a==='showbranch'){illustrate(a==='showbranch');return}
+ if(a==='hideidea'){dismissIdea();return}
+ if(a==='ideaprev'||a==='ideanext'){diagram.advance(a==='ideaprev'?-1:1);return}
+ if(diagram.active&&a==='flip'){
+  keepDiagram=true
+  try{
+   if(study?.book)study.flipped=!study.flipped
+   else if(drill)drill.flipped=!drill.flipped
+   else flip=!flip
+   render()
+   diagram.redraw(flipped())
+   const section=$('#content .positionIdea')?.closest('details')
+   if(section)section.open=true
+  }finally{keepDiagram=false}
+  return
+ }
+ if(diagram.active)dismissIdea()
  if(dlg.open&&dlg.querySelector('.toolList'))dlg.close()
  if(a==='more')return toolMenu()
  if(a==='analysis')return toolMenu(true)
@@ -1748,6 +1858,22 @@ function action(a){
  }
  save();render();if(dlg.open)settings()
 }
+// Return to the live board before selecting a real piece. A click on a
+// hypothetical position only dismisses the preview, never plays a move.
+board.addEventListener('pointerdown',e=>{
+ if(!diagram.active)return
+ if(diagram.index){
+  e.stopImmediatePropagation()
+  e.preventDefault()
+  return
+ }
+ dismissIdea()
+},true)
+board.addEventListener('click',e=>{
+ if(!diagram.active)return
+ if(diagram.index)e.stopImmediatePropagation()
+ dismissIdea()
+},true)
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b||b.disabled)return
@@ -1788,13 +1914,19 @@ window.onkeydown=e=>{
  if(e.repeat||e.isComposing||e.defaultPrevented)return
  if(!WEB&&!host&&e.key==='F8'){
   hidden=document.body.classList.toggle('hidden')
-  if(hidden){endDrag();abort();syncGrades()}else resume()
+  if(hidden){dismissIdea();endDrag();abort();syncGrades()}else resume()
   return
  }
  if(hidden||e.altKey||e.metaKey||e.shiftKey)return
  if(e.key==='Escape'&&dlg.open){e.preventDefault();dlg.close();draw();return}
  if(dlg.open||e.target.isContentEditable||e.target.closest?.('input,textarea,select'))return
  const k=e.key.toLowerCase()
+ if(diagram.active&&['escape','arrowleft','arrowright'].includes(k)){
+  e.preventDefault()
+  if(k==='escape')dismissIdea()
+  else diagram.advance(k==='arrowleft'?-1:1)
+  return
+ }
  let cmd
  if(e.ctrlKey){
   if(k==='z'&&!paused){
@@ -1835,7 +1967,7 @@ if(host)host.addEventListener('message',({data})=>{
  if(was&&!hidden)resume()
  else if(!drill&&!hidden&&!mini&&!busy&&!hint&&!report&&!exercise&&!study&&review===null&&history.length&&auto)resume()
 })
-document.addEventListener('visibilitychange',()=>{if(!host){hidden=document.hidden;if(hidden){abort();syncGrades()}else resume()}})
+document.addEventListener('visibilitychange',()=>{if(!host){hidden=document.hidden;if(hidden){dismissIdea();abort();syncGrades()}else resume()}})
 restorePending()
 if(isOver()){archiveLive(pref.archivedAt);save()}
 if(WEB)initWeb()

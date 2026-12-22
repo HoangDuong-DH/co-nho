@@ -59,7 +59,7 @@ export function layoutInk(strokes,flip){
 
 // Fade the shaft only where this knight passes over an occupied square.
 // The piece and arrows pointing *to* that piece stay visible.
-function jumpMask({from,to,flip},occupied){
+function jumpMask({from,to,flip},occupied,prefix){
  const axis=Math.abs(Number(from[1])-Number(to[1]))===2?1:0
  const via=[...from]
  const step=Math.sign(to.charCodeAt(axis)-from.charCodeAt(axis))
@@ -72,12 +72,12 @@ function jumpMask({from,to,flip},occupied){
   holes+=`<circle cx="${x}" cy="${y}" r=".36" fill="#666"/>`
  }
  if(!holes)return ''
- return `<mask id="hop-${from}${to}" maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="8"><rect width="8" height="8" fill="white"/>${holes}</mask>`
+ return `<mask id="${prefix}hop-${from}${to}" maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="8"><rect width="8" height="8" fill="white"/>${holes}</mask>`
 }
 
 // Draw along the local x axis. A knight has a second leg at right angles.
 // Intersect the two shifted legs so their corner has no gap or double stroke.
-export function renderStroke(line,color,occupied){
+export function renderStroke(line,color,occupied,prefix=''){
  const {from,to,x,y,first:a,last:b,layer,shared}=line
  const attr=`data-from="${from}" data-to="${to}"`
  if(!a)return `<circle ${attr} cx="${x}" cy="${y}" r=".42" stroke="${color}" stroke-width=".078" fill="none"/>`
@@ -98,6 +98,6 @@ export function renderStroke(line,color,occupied){
   d=`M${start} -${w} H${elbow+w} V${end-tip} H${elbow+head} L${elbow} ${end} L${elbow-head} ${end-tip} H${elbow-w} V${w} H${start}Z`
  }
  const path=`<path ${attr} transform="translate(${x} ${y}) rotate(${angle})${turn<0?' scale(1 -1)':''}" d="${d}" fill="${color}" stroke="#112331" stroke-width=".026" stroke-linejoin="round"/>`
- const mask=a!==b&&occupied&&jumpMask(line,occupied)
- return mask?mask+`<g mask="url(#hop-${from}${to})">${path}</g>`:path
+ const mask=a!==b&&occupied&&jumpMask(line,occupied,prefix)
+ return mask?mask+`<g mask="url(#${prefix}hop-${from}${to})">${path}</g>`:path
 }

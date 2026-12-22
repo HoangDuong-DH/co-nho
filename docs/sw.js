@@ -1,7 +1,7 @@
 // Only assets of this project, never resources of other Pages sites on this origin.
 const base=self.registration.scope
 const prefix='co-nho:'+base+':'
-const cacheName=prefix+'b16b0615a822c183'
+const cacheName=prefix+'dce0f418ab8e5005'
 const assets=["app.js","brand.svg","icon-192.png","icon-512.png","index.html","latin400.woff2","latin500.woff2","latin600.woff2","latin700.woff2","layout.css","licenses/BeVietnamPro.txt","licenses/ChessJS.txt","licenses/Chessground.txt","licenses/Lucide.txt","licenses/Stockfish.txt","manifest.webmanifest","pieces.css","stockfish-19-lite-single.js","stockfish-19-lite-single.wasm","style.css","touch.png","vietnamese400.woff2","vietnamese500.woff2","vietnamese600.woff2","vietnamese700.woff2"].map(file=>new URL(file,base).href)
 const home=new URL('index.html',base).href
 self.addEventListener('install',event=>{

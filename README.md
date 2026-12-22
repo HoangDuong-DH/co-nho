@@ -24,6 +24,10 @@ Mở **Luyện tập → Luyện theo hệ · Cả ván** trên điện thoại 
 
 ## Đọc thế cờ cùng HLV
 
+Mở **Kế hoạch → Xem trên bàn** để hiện hai nước liên tiếp. Đọc theo số trên mũi tên. Xanh dương là bạn, đỏ là đối thủ. Mũi tên thứ hai là cách đáp sau nước đầu. Dùng hai nút mũi tên dưới bàn để xem từng bước. Bấm **Tắt** hoặc **Esc** để trở về. Trong nhánh phụ, chọn **Xem nhánh này trên bàn** để so sánh. Trong bài luyện đúng chuỗi, mở minh họa được tính là dùng gợi ý.
+
+Ô vàng nét đứt là ô trống đáng chú ý trong phần sân của một bên, đang chịu sức ép và thiếu tốt bảo vệ. HLV chọn tối đa hai ô cho mỗi bên. Vòng cam đánh dấu quân đang bị nhắm, kể cả quân có thể được bảo vệ. Mở **Vì sao các ô này được đánh dấu?** để xem quân nào tạo sức ép. Đánh dấu thay đổi theo từng bước ví dụ và không ghi vào ván thật hay nét vẽ cá nhân.
+
 Trong **Thư viện khai cuộc**, chọn một biến và đổi giữa **Trắng** và **Đen**. Phần mục đích nói về ý đồ ban đầu. Khung xanh đọc thế ở cuối biến và phân biệt kế hoạch của bạn với cách bên kia có thể chống lại. Với biến kết thúc bằng chiếu hết, phần ứng phó bắt đầu từ lúc bên thua còn có thể tránh bẫy.
 
 Khi chơi hoặc xem lại ván, mở **Kế hoạch của Trắng** hoặc **Kế hoạch của Đen** để xem thế hiện tại. HLV nhận diện các mối đe dọa, cấu trúc tốt, quân bị ghim, đường mở và vị trí hai vua. Xoay bàn chỉ đổi hướng nhìn. Khi luyện từng nước, bấm **Gợi ý** để xem chuỗi mẫu mà không phải rời bài.

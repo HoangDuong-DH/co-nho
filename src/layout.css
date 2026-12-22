@@ -218,3 +218,52 @@ dialog .positionIdea{padding:11px 12px 4px;margin:10px 0 5px;background:#142a26;
 .positionIdea .ideaBranch>summary{color:#bee6d9;border:0;padding:2px 0 9px;font-size:12.5px;white-space:normal}
 .positionIdea .ideaBranch p{font-size:12.5px}
 #content .boardIdea[open]{padding-bottom:4px}
+/* Optional HLV illustration. Keep the main board and manual SVG intact. */
+.showIdea{width:100%;height:33px;margin:3px 0 6px;background:#284c43;color:#a2f5d7;border:1px solid #427365;font-size:12.5px}
+.showIdea[aria-pressed=true]{background:var(--mint);color:#142c27}
+#ideaNotes:empty,#ideaLegend[hidden],#ideaBar[hidden],.showingIdea #bottom,.showingIdea #tools,
+.showingIdea #board>.boardInk,.showingIdea #board>.tile .moveMark{display:none}
+#ideaLegend{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:37px}
+.ideaKey{display:inline-flex;align-items:center;gap:5px;color:#d8e2ea;font-size:clamp(10px,1.32vw,12px);font-weight:500;white-space:nowrap}
+.ideaKey:before{content:"";width:11px;height:11px;box-sizing:border-box}
+.ideaKey.own:before,.ideaKey.rival:before{width:14px;height:12px;clip-path:polygon(0 35%,54% 35%,54% 0,100% 50%,54% 100%,54% 65%,0 65%);background:#56a3ff}
+.ideaKey.rival:before{background:#ff727d}
+.ideaKey.gap:before{background:#f5c540;border:1px dashed #8f600a;border-radius:2px}
+.ideaKey.aim:before{border-radius:50%;border:2px solid #ff985e}
+#ideaBar{display:flex;gap:6px;align-items:center;min-width:0}
+#ideaBar button{min-width:36px;height:36px;padding:0 9px;flex:none}
+.ideaCaption{flex:1;display:grid;gap:2px;text-align:center;min-width:0}
+.ideaCaption small{line-height:1.3;font-size:11px;color:var(--dim)}
+.ideaCaption>div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;font-size:12px;line-height:1.35}
+.ideaMove{display:flex;align-items:center;gap:3px;font-weight:600}
+.ideaMove i{display:inline-grid;place-items:center;border-radius:50%;width:16px;height:16px;color:white;font-size:11px;font-style:normal;background:#126ada}
+.ideaMove.theirs i{background:#d03546}
+#ideaNotes summary{font-size:12px;padding:6px 0;color:#ffd29e}
+#ideaNotes p{font-size:12.5px;line-height:1.5;margin:5px 0}
+#ideaNotes small{display:block;margin-bottom:9px}
+#ideaNotes p.ideaReason{color:var(--mint)}
+.coachInk{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+.coachInk g{pointer-events:none}
+.steppingIdea #board>.tile{visibility:hidden}
+.ideaPreview{position:absolute;inset:0;z-index:3;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);cursor:pointer}
+.ideaPreview .tile{display:flex;align-items:center;justify-content:center}
+.ideaPreview .tile:hover{box-shadow:none}
+.steppingIdea #top .turn,.steppingIdea #top .taken{display:none}
+.steppingIdea #top:after{content:"Đang xem ví dụ";margin-left:auto;color:var(--mint);font-size:12px;font-weight:600}
+@media(max-width:760px),(max-height:480px),(orientation:portrait) and (max-width:1100px){
+ .web #ideaLegend{height:38px}
+ .web #ideaBar{min-height:44px}
+ .web #ideaBar button{height:39px}
+ .web .showIdea{height:38px}
+}
+@media(max-width:360px){
+ .ideaKey{font-size:10px;gap:3px}
+ #ideaBar{gap:4px}
+ #ideaBar button{padding:0 6px}
+ .ideaCaption>div{gap:4px;font-size:11px}
+}
+@media(max-height:480px) and (min-width:600px){
+ .web #ideaLegend{display:none}
+ .web #ideaBar button{padding:0 4px;min-width:28px}
+ .web #ideaBar button:last-child svg{display:none}
+}
