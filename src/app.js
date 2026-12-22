@@ -15,13 +15,19 @@ import {grade,meter,evaluation} from './feedback.mjs'
 import {Practice,comparePractice,illegalTip,whyMove} from './practice.mjs'
 import {openingPlan,makeLesson,responseFor} from './openings.mjs'
 import {Chess} from 'chess.js'
-import {Engine,levels,play,uci} from './engine.mjs'
+import {Engine,Stockfish,levels,play,uci} from './engine.mjs'
 import {side,other,names,cost,explain,danger,prevention,score,label,risks,sequence,verdict} from './coach.mjs'
 import {lessons,guide} from './lessons.mjs'
 import {ChevronUp,ChevronDown,Smartphone,Pencil,Bot,User,Pin,PinOff,EyeOff,PictureInPicture2,Maximize2,X,Settings,Undo2,Lightbulb,RefreshCw,Plus,BookOpen,History,GraduationCap,ChevronRight,ChevronLeft,Check,RotateCcw,ArrowRight,ArrowLeft,ArrowRightLeft,Pause,Play,Focus,ScanEye,CircleHelp,Flag,Expand,Copy,Crosshair,TriangleAlert,BookMarked,ChartNoAxesColumn,Target,Menu,SquareArrowOutUpRight,Grip,ChessKnight,Shuffle,Eraser,Layers,Route} from 'lucide'
 const $=s=>document.querySelector(s)
 const host=window.chrome?.webview
-const engine=new Engine()
+let saving=WEB&&((navigator.maxTouchPoints||0)>0||!!window.matchMedia?.('(pointer: coarse)').matches)
+try{
+ const choice=localStorage.getItem('stockfishSaving')
+ if(choice==='1'||choice==='0')saving=choice==='1'
+}catch{}
+const stockfish=new Stockfish({grades:GRADES,saving})
+const engine=new Engine(stockfish)
 const icon=(data,size=17)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${data.map(([tag,attrs])=>'<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')}</svg>`
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const letterKeys={vision:['T','Kiểm soát'],erase:['C','Xóa hết nét vẽ'],hint:['G','Gợi ý'],new:['N','Ván mới'],flip:['R','Xoay bàn'],mini:['M','Thu gọn / mở rộng']}
@@ -40,7 +46,7 @@ const planCoach=createPlanCoach({engine,btn,icon,esc,render,getPlan:()=>plan,isM
 const boardTools=createBoardTools(board,{btn,icon,onCalculatedMove:drawContinuation,notice:toast})
 let game=new Chess(),player=pref.player||'w',level=pref.level||2,flip=player==='b',preview=!!pref.coachMode&&!!pref.preview,coords=pref.coords!==false,theme=pref.theme||0,done=pref.done||[],auto=pref.coachMode==='guided'
 try{for(const x of pref.moves||[]){if(!play(game,x))break}}catch{game=new Chess()}
-let tab='coach',mini=false,pin=true,hotkey='F8',hidden=false,paused=false,zoom=1,selected='',hint=null,report=null,trial=null,study=null,exercise=null,review=null,busy='',err='',token=0,toastTimer,settingsBack='',draft={},drag,ghost,challenge=''
+let tab='coach',mini=false,pin=true,hotkey='F8',hidden=!host&&!!document.hidden,paused=false,zoom=1,selected='',hint=null,report=null,trial=null,study=null,exercise=null,review=null,busy='',err='',token=0,toastTimer,settingsBack='',draft={},drag,ghost,challenge=''
 let legal=[], history=game.history({verbose:true})
 const systems=createSystem(BOOK,POSITIONS)
 let system=validSystem(pref.system),pastSystemGames=[]
@@ -107,12 +113,14 @@ async function respond(){
  const id=token
  busy='Máy đang nghĩ';render()
  try{
-  const pool=game.moves({verbose:true})
+  // Low skill sometimes deliberately plays a random legal move.
   const random=!system&&Math.random()<[0,.8,.46,.2,.06,0,0,0,0][level]&&!game.isCheck()
   const reply=system?systems.reply(system,history,pastSystemGames):null
-  const ai=reply?await new Promise(resolve=>setTimeout(()=>resolve({move:reply}),340)):await engine.search(game,level)
+  const pool=random?game.moves({verbose:true}):null
+  const scripted=random?uci(pool[Math.floor(Math.random()*pool.length)]):reply
+  const x=scripted?await new Promise(resolve=>setTimeout(()=>resolve(scripted),random?165:340)):(await engine.search(game,level)).move
   if(token!==id)return
-  const x=random?uci(pool[Math.floor(Math.random()*pool.length)]):ai.move
+
   if(!play(game,x))throw Error('Không thể áp dụng nước đáp.')
   busy='';save();if(isOver())tab='coach';render()
   if(auto&&!mini&&!game.isGameOver())analyze(history.length)
@@ -444,7 +452,7 @@ function header(){
 // A redraw at the same position should not recalculate the whole guide.
 // Keep separate references because the book dialog can cover a live game.
 const diagram=createDiagramView({board,btn,esc,piece})
-const illustrationEngine=new Engine()
+const illustrationEngine=new Engine(stockfish)
 let boardIdea=null,bookIdea=null,requestIdea=0,keepDiagram=false,awaitingGrade=null
 function dismissIdea(){
  requestIdea++;awaitingGrade=null
@@ -1132,7 +1140,7 @@ async function prepareMix(){
     progress(0,moves.length+1)
     data=await analyzeRecord(record,async(g,key)=>{
      if(!active())throw new Error('Dừng')
-     const value=readings.get(key)||evaluation(g,(await engine.search(g,0,true)).top)
+     const value=readings.get(key)||evaluation(g,(await engine.search(g,0,true,true)).top)
      if(!active())throw new Error('Dừng')
      return value
     },progress)
@@ -1419,7 +1427,7 @@ function renderRepair(){
 }
 
 
-const judge=new Engine(), readings=new Map()
+const judge=new Engine(stockfish,true), readings=new Map()
 let grading=pref.grading!==false,run=null,broken=false,keys=[],keyHistory
 function canGrade(){
  return !plan&&(grading&&(!auto||system)||isOver())&&!hidden&&!paused&&!drill&&!exercise&&!trial&&!study&&review===null&&history.length>0
@@ -1487,13 +1495,14 @@ function syncGrades(){
  updateKeys()
  refreshGrades()
  if(run&&!keys.includes(run.key)){run=null;judge.cancel()}
- if(run||broken)return
+ if(run||broken||opponent())return
  const n=history.length
  for(let i=isOver()?0:Math.max(0,n-2);i<=n;i++){
   if(readings.has(keys[i]))continue
   const task=run={key:keys[i]}
   const g=prefix(i)
-  const work=g.isGameOver()?Promise.resolve(null):judge.search(g,0,true)
+  // Let a just-requested computer move or full coach analysis go first.
+  const work=Promise.resolve().then(()=>run!==task||g.isGameOver()?null:judge.search(g,0,true))
   work.then(result=>{
    if(run!==task)return
    run=null
@@ -1701,6 +1710,8 @@ function settings(){
   (letters?Object.values(letterKeys).map(([k,label])=>keyRow(k,label)).join(''):'')
  modal('Tùy chỉnh',(WEB?'':option('zoom','Kích thước',['Nhỏ','Vừa','Lớn'][zoom]))+option('theme','Bàn cờ',['Ngọc','Gỗ','Biển'][theme])+option('coords','Tọa độ',coords?'Bật':'Tắt')+option('auto','Hỗ trợ khi chơi',auto?'Có HLV':'Tự đánh')+
  option('grades','Chấm khi tự đánh',grading?'Bật':'Tắt')+option('preview','Xem trước khi đi',preview?'Bật':'Tắt')+
+ option('power','Tiết kiệm pin',saving?'Bật':'Tắt')+
+ '<small>'+(saving?'Stockfish nghỉ giữa các thế khi chấm liên tiếp. Độ sâu tìm kiếm không bị giới hạn thêm.':'Chấm liên tục, có thể tốn pin hơn khi phân tích cả ván.')+'</small>'+
  option('transfer','Chuyển dữ liệu',icon(ChevronRight,15))+(mini?option('level','Độ khó','Cấp '+level):'')+(WEB?'':option('letters','Phím tắt chữ cái',letters?'Bật':'Tắt')+
  '<div class="keyList">'+keys+'</div><small>Khi ẩn, bấm biểu tượng ở khay hệ thống hoặc mở lại Cờ Nhỏ để hiện ván.</small>'+btn('exit','Thoát',X,'Lưu và thoát','wide')))
 }
@@ -1830,6 +1841,11 @@ function action(a){
   case 'theme':theme=(theme+1)%3;break
   case 'coords':coords=!coords;break
   case 'grades':grading=!grading;broken=false;break
+  case 'power':
+   saving=!saving
+   stockfish.setSaving(saving)
+   try{localStorage.setItem('stockfishSaving',saving?'1':'0')}catch{toast('Chỉ áp dụng cho lần mở này.')}
+   settings();return
   case 'preview':preview=!preview;break
   case 'auto':case 'solo':case 'guided':{
    auto=a==='auto'?!auto:a==='guided'
@@ -1967,7 +1983,23 @@ if(host)host.addEventListener('message',({data})=>{
  if(was&&!hidden)resume()
  else if(!drill&&!hidden&&!mini&&!busy&&!hint&&!report&&!exercise&&!study&&review===null&&history.length&&auto)resume()
 })
-document.addEventListener('visibilitychange',()=>{if(!host){hidden=document.hidden;if(hidden){dismissIdea();abort();syncGrades()}else resume()}})
+if(!host){
+ const leave=()=>{
+  hidden=true
+  stockfish.suspend()
+  dismissIdea();endDrag();abort();syncGrades()
+ }
+ const enter=()=>{
+  if(document.hidden||!hidden)return
+  hidden=false
+  stockfish.resume()
+  resume()
+ }
+ if(hidden)stockfish.suspend()
+ document.addEventListener('visibilitychange',()=>document.hidden?leave():enter())
+ window.addEventListener('pagehide',leave)
+ window.addEventListener('pageshow',enter)
+}
 restorePending()
 if(isOver()){archiveLive(pref.archivedAt);save()}
 if(WEB)initWeb()

@@ -60,7 +60,7 @@ export async function analyzePlan(plan,us,engine,progress=()=>{}){
   // Reuse the deeper search made when the user requested this exact reply.
   const saved=steps[i]?.engineReply
   const reuse=saved?.top?.value!=null&&saved.top.line[0]===uci(steps[i])
-  const search=g.isGameOver()?null:reuse?saved:await engine.search(g)
+  const search=g.isGameOver()?null:reuse?saved:await engine.search(g,0,false,true)
   const best=evaluation(g,search?.top)
   if(!best)throw new Error('Stockfish chưa đánh giá được vị trí này.')
   const line=continuation(g,best.line||[])

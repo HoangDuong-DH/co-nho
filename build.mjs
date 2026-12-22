@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import {indexBook} from './src/repertoire.mjs'
+import {gradeNodes} from './src/engine.mjs'
 import {build} from 'esbuild'
 import sharp from 'sharp'
 import toIco from 'png-to-ico'
@@ -50,7 +51,12 @@ for(const f of 'abcde'){
  }
 }
 console.log(Object.keys(lines).length,'opening lines')
-await build({entryPoints:['src/app.js'],bundle:true,outfile:dir+'app.js',target:['chrome110','safari16.4'],minify:true,define:{BOOK:JSON.stringify(lines),POSITIONS:JSON.stringify(indexBook(lines)),WEB:String(web)}})
+const grades=JSON.parse(fs.readFileSync('vendor/grades.json','utf8'))
+const binary=createHash('sha256')
+for(const ext of ['js','wasm'])binary.update(fs.readFileSync(dir+'stockfish-19-lite-single.'+ext))
+if(grades.hash!==binary.digest('hex')||grades.nodes!==gradeNodes)throw Error('Engine changed. Run node prepare-grades.mjs to refresh the offline evaluations.')
+console.log(Object.keys(grades.table).length,'precalculated grades')
+await build({entryPoints:['src/app.js'],bundle:true,outfile:dir+'app.js',target:['chrome110','safari16.4'],minify:true,define:{BOOK:JSON.stringify(lines),POSITIONS:JSON.stringify(indexBook(lines)),GRADES:JSON.stringify(grades.table),WEB:String(web)}})
 if(web){
  cp('src/manifest.webmanifest',dir+'manifest.webmanifest')
  fs.writeFileSync(dir+'.nojekyll','')

@@ -12,6 +12,14 @@ Chơi với Stockfish, xem giải thích tiếng Việt, học khai cuộc và t
 
 **Chơi** bằng cách chạm quân rồi chạm ô đích, hoặc kéo thả. Chạm mũi tên cạnh HLV để thu gọn. Trong **Luyện tập**, chọn khai cuộc, bài chiến thuật hoặc luyện lại lỗi. **Phân tích → Tính trước** cho phép kéo quân hay chạm hai ô, thử nhiều nước và bật Tự đáp. **Phân tích → Vẽ trên bàn** cho phép kéo để vẽ và chạm để khoanh ô. Vào **Bản đồ kiểm soát** để chạm ô cần quan sát. **Lịch sử** lưu các ván đã chơi trên thiết bị.
 
+## Tiết kiệm pin khi chơi lâu
+
+Mở **☰ → Tùy chỉnh → Tiết kiệm pin**. Chế độ này bật sẵn trên bản web khi thiết bị có cảm ứng. Ứng dụng ghi nhớ lựa chọn trên thiết bị. Khi bật, Stockfish nghỉ giữa các thế cần chấm liên tiếp trong ván, khi tổng kết và khi rà soát các bài luyện. Máy đi và gợi ý bạn bấm được ưu tiên. Tổng kết một ván dài có thể mất thêm thời gian.
+
+Mỗi cửa sổ chỉ dùng một phiên Stockfish. Khi chuyển ứng dụng hoặc khóa màn hình và trình duyệt báo trang đã ẩn, Cờ Nhỏ dừng phiên đó. Lúc quay lại, ứng dụng tiếp tục chấm những thế còn thiếu. Sau 30 giây không có việc, Stockfish được giải phóng khỏi bộ nhớ.
+
+Chấm nhanh vẫn dùng mức 40.000 nút mỗi thế. Ứng dụng có sẵn kết quả từ cùng bản Stockfish cho 1.034 thế khai cuộc và chỉ dùng khi chuỗi nước trùng khớp. Phân tích chi tiết của HLV vẫn xét hai phương án ở mức mạnh nhất với thời gian tìm kiếm như trước. Kết quả là ước tính của máy, có thể thay đổi theo thế cờ và tốc độ thiết bị.
+
 ## Luyện theo hệ trong cả ván
 
 Mở **Luyện tập → Luyện theo hệ · Cả ván** trên điện thoại hoặc **Học cờ → Luyện theo hệ · Cả ván** trên Windows. Mặc định bạn cầm Đen tập Caro–Kann. Máy đi 1.e4, bạn tự đi 1…c6. Chọn **Linh hoạt theo lịch sử** để gặp nhiều cách đáp. Bạn cũng có thể chọn một nhánh cụ thể như Tiến tốt, Đổi tốt, Panov hoặc Hai mã.
@@ -219,6 +227,8 @@ Stockfish 19 Lite một luồng chạy trong Web Worker. Khi xem trước, ứng
 Ván hiện tại, lịch sử, phân tích, tiến độ sửa lỗi, bài đã giải và tùy chỉnh được lưu cục bộ trong hồ sơ WebView2 ở %LOCALAPPDATA%\CoNho. Không có đồng bộ trực tuyến. Xóa hồ sơ sẽ làm mất dữ liệu. Ứng dụng không lưu nước thử, biến đang xem hay bài chưa xong. Ván hòa tự động theo chess.js, gồm lặp thế ba lần và luật 50 nước.
 
 ## Mã nguồn và dựng lại
+
+Sau khi thay tệp Stockfish hoặc mức chấm nhanh, chạy `node prepare-grades.mjs` để cập nhật `vendor/grades.json`. Bản dựng kiểm tra mã băm của hai tệp JS và WASM cùng số nút tìm kiếm. Dùng `npm run bench:engine` để so sánh 13 thế Caro–Kann với từng phiên chạy mới, và `node tests/engine-mobile.mjs` để thử giao diện cảm ứng bằng Edge cục bộ. Các phép thử này không đo nhiệt độ hay điện năng trên điện thoại thật.
 
 Với Node.js 24, chạy `npm ci` rồi `npm run web` để dựng trang tĩnh vào `docs/`. GitHub Pages phát hành thư mục này từ nhánh `main`. Cần dùng HTTPS hoặc localhost để thử bộ nhớ ngoại tuyến. Sau khi sửa mã nguồn, dựng lại để danh sách tệp lưu ngoại tuyến được cập nhật. Dùng `npm run test:web` trên máy có Microsoft Edge để kiểm thử bản cục bộ, hoặc `node tests/web.mjs --published` để kiểm thử bản công khai.
 
